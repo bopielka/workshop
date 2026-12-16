@@ -43,7 +43,9 @@ jobs:
     # Flyway runs every migration and Hibernate validates the entities against the result.
     services:
       postgres:
-        image: postgres:18
+        # the official Docker Hub image (same digest), from Amazon's mirror: anonymous pulls from
+        # Docker Hub on shared GitHub runners keep hitting "429 Too Many Requests"
+        image: public.ecr.aws/docker/library/postgres:18
         env:
           POSTGRES_USER: carshop
           POSTGRES_PASSWORD: carshop
