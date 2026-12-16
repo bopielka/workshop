@@ -217,11 +217,13 @@ SPRING_PROFILES_ACTIVE=local mvn verify  # tests + spotless:check + Checkstyle
 The controller and security tests run without a database. `CarshopApplicationTests` starts the whole
 application, so it needs the database from `./dev.sh` and the `local` profile.
 
-GitHub Actions (`.github/workflows/pipeline.yml`) runs on every push, to any branch: the backend is
-built and tested (`mvn package`, with a throwaway PostgreSQL for `CarshopApplicationTests`), the
-frontend is tested and built. Deploying is optional and manual: Actions → Pipeline → Run workflow on
-`main` with "Deploy to the server" ticked. The deploy starts only after the checks pass, and only
-from `main`.
+GitHub Actions builds and tests both apps on every push: the backend with `mvn package` (with a
+throwaway PostgreSQL for `CarshopApplicationTests`), the frontend with `npm test` and `npm run build`.
+
+- `.github/workflows/ci.yml` (CI): pushes to branches other than `main`, the checks only.
+- `.github/workflows/pipeline.yml` (Pipeline): pushes and merges to `main`, the same checks plus an
+  optional deploy. To deploy: Actions → Pipeline → Run workflow on `main` with "Deploy to the
+  server" ticked. The deploy starts only after the checks pass, and only from `main`.
 
 ## Deployment
 
