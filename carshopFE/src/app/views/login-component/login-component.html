@@ -1,0 +1,50 @@
+<nz-flex nzJustify="center" class="pt-6 sm:pt-16">
+  <nz-card class="w-full max-w-sm" [nzTitle]="'login_page' | translate">
+    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="submit()">
+      @if (error(); as error) {
+        <nz-alert class="mb-6" nzType="error" nzShowIcon [nzMessage]="error | translate" />
+      }
+      <nz-form-item class="mb-4">
+        <nz-form-label nzFor="username">{{ 'username' | translate }}</nz-form-label>
+        <nz-form-control>
+          <nz-input-wrapper>
+            <nz-icon nzInputPrefix nzType="user" />
+            <input
+              nz-input
+              id="username"
+              formControlName="username"
+              autocomplete="username"
+              autocapitalize="none"
+            />
+          </nz-input-wrapper>
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item class="mb-4">
+        <nz-form-label nzFor="password">{{ 'password' | translate }}</nz-form-label>
+        <nz-form-control>
+          <nz-input-password>
+            <nz-icon nzInputPrefix nzType="lock" />
+            <input
+              nz-input
+              id="password"
+              type="password"
+              formControlName="password"
+              autocomplete="current-password"
+            />
+          </nz-input-password>
+        </nz-form-control>
+      </nz-form-item>
+      <button
+        nz-button
+        nzType="primary"
+        nzSize="large"
+        nzBlock
+        class="mt-2"
+        [nzLoading]="pending()"
+        [disabled]="form.invalid"
+      >
+        {{ 'login' | translate }}
+      </button>
+    </form>
+  </nz-card>
+</nz-flex>

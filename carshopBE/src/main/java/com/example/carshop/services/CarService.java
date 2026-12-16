@@ -125,6 +125,14 @@ public class CarService {
     return toDto(carRepository.save(car));
   }
 
+  /** Only the draft flag; the fields and the images stay as they are. */
+  @Transactional
+  public CarDto setDraft(Long id, boolean isDraft) {
+    CarEntity car = carRepository.findById(id).orElseThrow(() -> notFound("Car not found: " + id));
+    car.setDraft(isDraft);
+    return toDto(car, loadImages(List.of(car)).getOrDefault(car.getId(), List.of()));
+  }
+
   @Transactional
   public void deleteCar(Long id) {
     if (!carRepository.existsById(id)) {

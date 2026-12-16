@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { Subject } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
@@ -13,6 +13,7 @@ import { TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-search-bar',
   imports: [NzIconDirective, NzInputWrapperComponent, NzInputDirective, NzInputPrefixDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './search-bar.html',
 })
 export class SearchBarComponent {

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.carshop.domain.dto.CarDto;
+import com.example.carshop.domain.dto.DraftStatusDto;
 import com.example.carshop.domain.dto.PaginatedResponse;
 import com.example.carshop.security.RequiresRole;
 import com.example.carshop.security.Roles;
@@ -72,6 +74,14 @@ public class CarController {
       @RequestPart(value = "keepImageIds", required = false) String keepImageIds)
       throws IOException {
     return ResponseEntity.ok(carService.updateCar(id, carDto, newImages, keepImageIds));
+  }
+
+  /** Publishes a draft or takes a listing back to drafts, without touching anything else. */
+  @RequiresRole(Roles.MANAGE_CARS)
+  @PutMapping("/{id}/draft")
+  public ResponseEntity<CarDto> setDraft(@PathVariable Long id,
+      @Valid @RequestBody DraftStatusDto status) {
+    return ResponseEntity.ok(carService.setDraft(id, status.isDraft()));
   }
 
   @RequiresRole(Roles.MANAGE_CARS)

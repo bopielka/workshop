@@ -1,13 +1,18 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PageWrapperComponent } from '@/app/layout/page-wrapper/page-wrapper';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
+import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
 import { EditCarFormComponent } from '@/app/views/edit-car-component/edit-car-component';
 import { CarsGridComponent } from '@/app/shared/components/cars-grid/cars-grid';
-import { injectCarsPageForManageQuery, injectDeleteCarMutation } from '@/app/api/car/car-service';
+import {
+  injectCarsPageForManageQuery,
+  injectDeleteCarMutation,
+  injectSetDraftMutation,
+} from '@/app/api/car/car-service';
 
 @Component({
   selector: 'app-manage-cars-component',
@@ -17,9 +22,11 @@ import { injectCarsPageForManageQuery, injectDeleteCarMutation } from '@/app/api
     NzIconDirective,
     NzButtonComponent,
     NzModalModule,
+    NzTooltipDirective,
     RouterLink,
     CarsGridComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './manage-cars-component.html',
 })
 export class ManageCarsComponent {
@@ -34,6 +41,7 @@ export class ManageCarsComponent {
   );
 
   private deleteMutation = injectDeleteCarMutation();
+  protected setDraftMutation = injectSetDraftMutation();
   private modal = inject(NzModalService);
 
   constructor(protected translateService: TranslateService) {}
@@ -55,6 +63,11 @@ export class ManageCarsComponent {
       nzCancelText: this.translateService.instant('cancel'),
       nzOnOk: () => this.deleteMutation.mutate(id),
     });
+  }
+
+  /** false publishes a draft, true hides a published listing (back to drafts). */
+  protected onSetDraft(id: number, isDraft: boolean): void {
+    this.setDraftMutation.mutate({ id, isDraft });
   }
 
   protected onEdit(id: number): void {

@@ -1,4 +1,5 @@
 {
+  "app_title": "Samochody - Opiełka Remigiusz",
   "main_page": "Strona główna",
   "all_cars": "Wszystkie samochody",
   "search_placeholder": "Szukaj samochodu...",
@@ -12,6 +13,8 @@
   "username": "Nazwa użytkownika",
   "password": "Hasło",
   "login_page": "Logowanie administratora",
+  "login_failed": "Nieprawidłowa nazwa użytkownika lub hasło",
+  "login_error": "Nie udało się zalogować. Spróbuj ponownie później.",
   "manage_cars": "Zarządzaj",
   "add_car": "Dodaj nowe ogłoszenie",
   "remove_car": "Usuń ogłoszenie",
@@ -62,6 +65,7 @@
   "car_saved_error": "Wystąpił błąd przy zapisie ogłoszenia",
   "activate_listing": "Aktywuj ogłoszenie",
   "deactivate_listing": "Dezaktywuj ogłoszenie",
+  "hide_listing": "Ukryj ogłoszenie",
   "draft": "Wersja robocza",
   "created_by": "Stworzone przez Bartłomieja Opiełkę"
 }

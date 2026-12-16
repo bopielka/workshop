@@ -7,12 +7,5 @@
     "pathRewrite": {
       "^/api": ""
     }
-  },
-
-  "/auth": {
-    "target": "http://localhost:8081",
-    "secure": false,
-    "changeOrigin": true,
-    "logLevel": "debug"
   }
 }

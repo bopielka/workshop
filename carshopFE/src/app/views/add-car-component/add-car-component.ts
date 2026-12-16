@@ -1,4 +1,4 @@
-import { Component, inject, TemplateRef, ViewChild } from '@angular/core';
+import { Component, inject, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -24,6 +24,7 @@ import { CarForm, createCarForm } from '@/app/shared/components/car-form-fields/
     PageWrapperComponent,
     CarFormFieldsComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './add-car-component.html',
 })
 export class AddCarComponent {

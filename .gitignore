@@ -1,8 +1,6 @@
 .env
 
-keycloak/import/realm-export.json
 pgadmin/servers.json
-.keycloak_import
 
 certs/localhost-cert.pem
 certs/localhost-key.pem

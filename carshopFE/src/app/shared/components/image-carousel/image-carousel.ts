@@ -8,6 +8,7 @@ import {
   Output,
   signal,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NzUploadFile } from 'ng-zorro-antd/upload';
@@ -31,6 +32,7 @@ import { NzImageService } from 'ng-zorro-antd/image';
     TranslatePipe,
   ],
   providers: [NzImageService],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './image-carousel.html',
 })
 export class ImageCarouselComponent implements OnDestroy {

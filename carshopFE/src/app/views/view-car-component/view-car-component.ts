@@ -1,4 +1,11 @@
-import { Component, computed, effect, inject, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  viewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
@@ -17,11 +24,12 @@ import { NzStatisticComponent } from 'ng-zorro-antd/statistic';
 import { NzTypographyComponent } from 'ng-zorro-antd/typography';
 import { PageWrapperComponent } from '@/app/layout/page-wrapper/page-wrapper';
 import { ImageCarouselComponent } from '@/app/shared/components/image-carousel/image-carousel';
-import { injectCarQuery, injectUpdateCarMutation } from '@/app/api/car/car-service';
+import { injectCarQuery, injectSetDraftMutation } from '@/app/api/car/car-service';
 import { carImageUrl } from '@/app/api/car/car-http-client';
 import { AuthService } from '@/app/shared/services/auth.service';
 import { Role } from '@/app/domain/enums/Role';
 import { EditCarFormComponent } from '@/app/views/edit-car-component/edit-car-component';
+import { bindPageTitle } from '@/app/shared/services/page-title.strategy';
 
 @Component({
   selector: 'app-view-car-component',
@@ -44,6 +52,7 @@ import { EditCarFormComponent } from '@/app/views/edit-car-component/edit-car-co
     NzStatisticComponent,
     NzTypographyComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './view-car-component.html',
 })
 export class ViewCarComponent {
@@ -58,10 +67,12 @@ export class ViewCarComponent {
   protected readonly Role = Role;
 
   protected carQuery = injectCarQuery(() => this.idParam());
-  protected toggleDraftMutation = injectUpdateCarMutation();
+  protected toggleDraftMutation = injectSetDraftMutation();
   private carousel = viewChild(ImageCarouselComponent);
 
   constructor() {
+    bindPageTitle(() => this.title());
+
     // e.g. 404 – a missing car, or a draft opened by someone who is not a manager
     effect(() => {
       if (this.carQuery.isError()) {
@@ -101,13 +112,7 @@ export class ViewCarComponent {
   protected toggleDraft(): void {
     const car = this.carQuery.data();
     if (!car) return;
-    const { images, id, ...carFields } = car;
-    this.toggleDraftMutation.mutate({
-      id,
-      car: { ...carFields, isDraft: !car.isDraft },
-      keepImageIds: images.map((img) => img.id),
-      newImages: [],
-    });
+    this.toggleDraftMutation.mutate({ id: car.id, isDraft: !car.isDraft });
   }
 
   protected openEditModal(): void {

@@ -1,4 +1,4 @@
-import { Component, inject, input, model, OnInit } from '@angular/core';
+import { Component, inject, input, model, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NzUploadComponent, NzUploadFile } from 'ng-zorro-antd/upload';
@@ -46,6 +46,7 @@ const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024;
     TranslatePipe,
     ImageCarouselComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './car-form-fields.html',
 })
 export class CarFormFieldsComponent implements OnInit {

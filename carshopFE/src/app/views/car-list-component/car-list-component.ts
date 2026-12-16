@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PageWrapperComponent } from '@/app/layout/page-wrapper/page-wrapper';
 import { ContactPillComponent } from '@/app/shared/components/contact-pill/contact-pill';
@@ -8,6 +8,7 @@ import { injectCarsPageQuery } from '@/app/api/car/car-service';
 @Component({
   selector: 'app-car-list-component',
   imports: [TranslatePipe, PageWrapperComponent, ContactPillComponent, CarsGridComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './car-list-component.html',
 })
 export class CarListComponent {

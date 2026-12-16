@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import polishTranslation from '@/app/shared/i18n/pl.json';
 import englishTranslation from '@/app/shared/i18n/en.json';
@@ -26,6 +26,7 @@ import { en_US, NzI18nService, pl_PL } from 'ng-zorro-antd/i18n';
     NzLayoutComponent,
     NzContentComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './app.html',
 })
 export class App {

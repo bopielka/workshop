@@ -78,6 +78,11 @@ export class CarHttpClient {
     return firstValueFrom(this.http.put<CarDto>(`${BASE}/${id}`, form));
   }
 
+  /** Publishes a draft (false) or takes a listing back to drafts (true); nothing else changes. */
+  async setDraft(id: number, isDraft: boolean): Promise<CarDto> {
+    return firstValueFrom(this.http.put<CarDto>(`${BASE}/${id}/draft`, { isDraft }));
+  }
+
   async deleteCar(id: number): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${BASE}/${id}`));
   }

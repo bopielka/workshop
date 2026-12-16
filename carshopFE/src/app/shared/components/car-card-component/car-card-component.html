@@ -6,18 +6,27 @@
   <ng-container [ngTemplateOutlet]="card" />
 }
 
+<!-- drafts: the ribbon plus an orange card (the photo covers its top) -->
 <ng-template #card>
-  <nz-card nzHoverable nzSize="small" [nzCover]="cover" (click)="navigate()">
+  <nz-card
+    nzHoverable
+    nzSize="small"
+    [nzCover]="cover"
+    [class]="car().isDraft ? 'bg-(--warning-5)' : ''"
+    (click)="navigate()"
+  >
     <nz-flex nzJustify="space-between" nzGap="small">
       <nz-flex nzVertical>
         <strong nz-typography>{{ car().make }} {{ car().model }}</strong>
-        <span nz-typography nzType="secondary">{{ car().yearOfProduction }}</span>
+        <span nz-typography nzType="secondary" [class]="secondaryText()">
+          {{ car().yearOfProduction }}
+        </span>
       </nz-flex>
       <nz-flex nzVertical nzAlign="end">
         <strong nz-typography>
           {{ car().price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl' }}
         </strong>
-        <span nz-typography nzType="secondary">
+        <span nz-typography nzType="secondary" [class]="secondaryText()">
           {{ car().mileage | number: '1.0-0' : 'pl' }} km
         </span>
       </nz-flex>

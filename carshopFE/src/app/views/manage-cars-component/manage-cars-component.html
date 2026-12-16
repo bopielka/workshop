@@ -16,13 +16,58 @@
   />
 </app-page-wrapper>
 
+<!-- icons only (three buttons do not fit under a card), the tooltip names the action;
+     the first one publishes a draft or hides a published listing -->
 <ng-template #actionsTpl let-car>
-  <button nz-button nzShape="round" (click)="onEdit(car.id)">
+  @if (car.isDraft) {
+    <!-- outlined like the delete button; ng-zorro has no green/yellow button, hence the colors
+         (enabled: keeps the grey disabled look) -->
+    <button
+      nz-button
+      nzShape="circle"
+      class="enabled:border-(--success-6) enabled:text-(--success-6) enabled:hover:border-(--success-5) enabled:hover:text-(--success-5)"
+      nz-tooltip
+      [nzTooltipTitle]="'activate_listing' | translate"
+      [attr.aria-label]="'activate_listing' | translate"
+      [disabled]="setDraftMutation.isPending()"
+      (click)="onSetDraft(car.id, false)"
+    >
+      <nz-icon nzType="check-circle" nzTheme="outline" />
+    </button>
+  } @else {
+    <!-- yellow like the draft it turns the listing into; the icon a shade darker, readable on white -->
+    <button
+      nz-button
+      nzShape="circle"
+      class="enabled:border-(--warning-6) enabled:text-(--warning-7) enabled:hover:border-(--warning-5) enabled:hover:text-(--warning-6)"
+      nz-tooltip
+      [nzTooltipTitle]="'hide_listing' | translate"
+      [attr.aria-label]="'hide_listing' | translate"
+      [disabled]="setDraftMutation.isPending()"
+      (click)="onSetDraft(car.id, true)"
+    >
+      <nz-icon nzType="eye-invisible" nzTheme="outline" />
+    </button>
+  }
+  <button
+    nz-button
+    nzShape="circle"
+    nz-tooltip
+    [nzTooltipTitle]="'edit' | translate"
+    [attr.aria-label]="'edit' | translate"
+    (click)="onEdit(car.id)"
+  >
     <nz-icon nzType="edit" nzTheme="outline" />
-    {{ 'edit' | translate }}
   </button>
-  <button nz-button nzShape="round" nzDanger (click)="onDelete(car.id)">
+  <button
+    nz-button
+    nzShape="circle"
+    nzDanger
+    nz-tooltip
+    [nzTooltipTitle]="'remove_car' | translate"
+    [attr.aria-label]="'remove_car' | translate"
+    (click)="onDelete(car.id)"
+  >
     <nz-icon nzType="delete" nzTheme="outline" />
-    {{ 'remove_car' | translate }}
   </button>
 </ng-template>

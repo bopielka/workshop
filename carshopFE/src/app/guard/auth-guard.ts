@@ -1,30 +1,16 @@
-import {
-  ActivatedRouteSnapshot,
-  CanActivateFn,
-  Router,
-  RouterStateSnapshot,
-} from '@angular/router';
-import { AuthGuardData, createAuthGuard } from 'keycloak-angular';
+import { CanActivateFn, Router } from '@angular/router';
 import { inject } from '@angular/core';
+import { AuthService } from '@/app/shared/services/auth.service';
+import { Role } from '@/app/domain/enums/Role';
 
-const isAccessAllowed = async (
-  route: ActivatedRouteSnapshot,
-  _: RouterStateSnapshot,
-  auth: AuthGuardData,
-) => {
-  const { authenticated, grantedRoles } = auth;
-  const requiredRole = route.data['role'];
-
-  const hasRole = (role: string): boolean =>
-    Object.values(grantedRoles.resourceRoles).some((roles) => roles.includes(role)) ||
-    grantedRoles.realmRoles.includes(role);
-
+/** Pages for the logged-in administrator; `data.role` optionally names the required role. */
+export const authGuard: CanActivateFn = (route, state) => {
+  const auth = inject(AuthService);
   const router = inject(Router);
-  if (!requiredRole) {
-    return authenticated ? true : router.parseUrl('/home');
+
+  if (!auth.isLoggedIn()) {
+    return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   }
-
-  return authenticated && hasRole(requiredRole) ? true : router.parseUrl('/home');
+  const requiredRole = route.data['role'] as Role | undefined;
+  return !requiredRole || auth.hasRole(requiredRole) ? true : router.parseUrl('/home');
 };
-
-export const authGuard = createAuthGuard<CanActivateFn>(isAccessAllowed);

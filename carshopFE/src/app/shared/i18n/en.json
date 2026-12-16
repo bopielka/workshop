@@ -1,4 +1,5 @@
 {
+  "app_title": "Cars - Remigiusz Opiełka",
   "main_page": "Home",
   "all_cars": "All cars",
   "search_placeholder": "Search for a car...",
@@ -12,6 +13,8 @@
   "username": "Username",
   "password": "Password",
   "login_page": "Admin login",
+  "login_failed": "Wrong username or password",
+  "login_error": "Could not log in. Please try again later.",
   "manage_cars": "Manage",
   "add_car": "Add new listing",
   "remove_car": "Remove listing",
@@ -62,6 +65,7 @@
   "car_saved_error": "An error occurred while saving the listing",
   "activate_listing": "Activate listing",
   "deactivate_listing": "Deactivate listing",
+  "hide_listing": "Hide listing",
   "draft": "Draft",
   "created_by": "Created by Bartłomiej Opiełka"
 }

@@ -71,6 +71,15 @@ export const injectUpdateCarMutation = () => {
   }));
 };
 
+export const injectSetDraftMutation = () => {
+  const api = inject(CarHttpClient);
+  const client = inject(QueryClient);
+  return injectMutation(() => ({
+    mutationFn: ({ id, isDraft }: { id: number; isDraft: boolean }) => api.setDraft(id, isDraft),
+    onSuccess: () => client.invalidateQueries({ queryKey: [CAR_QUERY_KEY] }),
+  }));
+};
+
 export const injectDeleteCarMutation = () => {
   const api = inject(CarHttpClient);
   const client = inject(QueryClient);

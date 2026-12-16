@@ -19,4 +19,9 @@ describe('LoginComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should keep the login button disabled until both fields are filled', () => {
+    const button = (fixture.nativeElement as HTMLElement).querySelector('button')!;
+    expect(button.disabled).toBe(true);
+  });
 });

@@ -1,0 +1,114 @@
+# Deploys the app to the VPS on every push to main (or by hand: Actions → Deploy → Run workflow).
+#
+# The runner builds .env from the repository's Actions secrets, sends it to the server over SSH,
+# then on the server: git pull + docker compose up -d --build.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   VPS_HOST          the server's domain (opielka.duckdns.org)
+#   VPS_SSH_KEY       private key whose public half is in the server's ~/.ssh/authorized_keys
+#   VPS_KNOWN_HOSTS   output of `ssh-keyscan -t ed25519 <VPS_HOST>`, checked on every connection
+#   POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, DB_HOST, DB_PORT, SERVER_PORT, APP_SCHEMA,
+#   ADMIN_USERNAME, ADMIN_PASSWORD
+#
+# One-time server setup: README, "Deployment" (Docker installed, repository cloned to DEPLOY_PATH).
+name: Deploy
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+# a newer push waits for the running deploy instead of building next to it
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  DEPLOY_USER: root
+  DEPLOY_PATH: /root/workshop
+  SITE_ADDRESS: opielka.duckdns.org
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Set up SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vps
+            HostName ${{ secrets.VPS_HOST }}
+            User $DEPLOY_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+
+      # Values are written as they are (carshopSeed/seed.sh reads .env with sed, so no quotes).
+      # Characters docker compose would interpret ($ # quotes \ spaces) are refused;
+      # passwords from `openssl rand -base64 24` are fine.
+      - name: Build .env
+        env:
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          ADMIN_USERNAME: ${{ secrets.ADMIN_USERNAME }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+          APP_SCHEMA: ${{ secrets.APP_SCHEMA }}
+        run: |
+          umask 077
+          {
+            for name in POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB ADMIN_USERNAME ADMIN_PASSWORD \
+                        DB_HOST DB_PORT SERVER_PORT APP_SCHEMA; do
+              value="${!name}"
+              if [ -z "$value" ]; then
+                echo "::error::Secret $name is missing or empty" >&2
+                exit 1
+              fi
+              if [[ "$value" =~ [[:space:]\$\#\'\"\\] ]]; then
+                echo "::error::Secret $name contains a character docker compose would interpret (\$ # ' \" \\ or a space)" >&2
+                exit 1
+              fi
+              printf '%s=%s\n' "$name" "$value"
+            done
+            cat <<'EOF'
+          JPA_HIBERNATE_DDL_AUTO=validate
+          FLYWAY_ENABLED=true
+          FLYWAY_LOCATIONS=classpath:db/migration
+          FLYWAY_CREATE_SCHEMAS=true
+          FLYWAY_VALIDATE_ON_MIGRATE=true
+          FLYWAY_BASELINE_ON_MIGRATE=false
+          FLYWAY_CLEAN_DISABLED=true
+          COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+          EOF
+            echo "SITE_ADDRESS=$SITE_ADDRESS"
+          } > deploy.env
+
+      - name: Upload .env
+        run: ssh vps "umask 077 && cat > '$DEPLOY_PATH/.env'" < deploy.env
+
+      - name: Update and restart
+        run: |
+          ssh vps "DEPLOY_PATH='$DEPLOY_PATH' GITHUB_SHA='$GITHUB_SHA' bash -s" <<'EOF'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          git fetch --quiet origin main
+          git checkout --quiet --detach "$GITHUB_SHA"
+          docker compose up -d --build --remove-orphans
+          docker image prune -f
+          docker compose ps
+          EOF
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key deploy.env

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzCardComponent } from 'ng-zorro-antd/card';
@@ -14,6 +14,7 @@ import { NzTypographyComponent } from 'ng-zorro-antd/typography';
     NzFlexDirective,
     NzTypographyComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './contact-pill.html',
 })
 export class ContactPillComponent {}

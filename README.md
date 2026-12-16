@@ -1,112 +1,80 @@
 # Carshop
 
-A car listings app: a public list of cars plus a management panel for a logged-in user with the
-`manage-cars` role.
+A car listings app: a public list of cars plus a management panel for the administrator.
 
 | Part          | Technology                               | Directory          |
 | ------------- | ---------------------------------------- | ------------------ |
-| Frontend      | Angular 21, ng-zorro-antd 21, Tailwind 4 | `carshopFE/`       |
-| Backend       | Spring Boot 4.2, Java 21, Flyway         | `carshopBE/`       |
-| Database      | PostgreSQL 16                            | (Docker)           |
-| Login         | Keycloak 26 (OIDC, PKCE)                 | `keycloak/`        |
-| Reverse proxy | nginx (HTTPS, part of the frontend image) | `carshopFE/nginx/` |
+| Frontend      | Angular 22, ng-zorro-antd 22, Tailwind 4 | `carshopFE/`       |
+| Backend       | Spring Boot 4.2, Java 25, Flyway         | `carshopBE/`       |
+| Database      | PostgreSQL 18                            | (Docker)           |
+| Reverse proxy | Caddy 2 (HTTPS, Let's Encrypt on a server) | `reverse-proxy/` |
 | Sample data   | shell + Python 3 (standard library)      | `carshopSeed/`     |
 
 ## How it fits together
 
 ```
-browser ── https://localhost:8443 ──> nginx (carshop-frontend container)
-                                        ├─ /        → built Angular app
-                                        ├─ /api/... → carshop-backend:8080  (the /api prefix is stripped)
-                                        └─ /auth/.. → keycloak:8080
+browser ── https://localhost:8443 (a server: https://your-domain) ──> reverse-proxy (Caddy)
+                                         ├─ /api/... → carshop-backend:8080  (the /api prefix is stripped)
+                                         └─ /...     → carshop-frontend:80   (nginx with the built Angular app)
 
-carshop-backend ─┐
-keycloak ────────┴──> carshop-db (PostgreSQL: app data in schema car_shop, Keycloak in public)
+carshop-backend ──> carshop-db (PostgreSQL, schema car_shop)
 ```
 
-- Reading cars is public. Creating, editing and deleting cars, the management list and draft
-  listings require a Keycloak access token with the `manage-cars` role. The frontend sends the
-  token with every `/api` call; the backend verifies it with the realm's public keys.
-- On startup Keycloak imports the realm from `keycloak/realm-export.json.tpl`, filled in with values
-  from `.env` (script `keycloak/start-kc.sh`). This creates the realm, the `manage-cars` role, a public
-  OIDC client and one user with that role, which you use to log in to the app.
-- The database schema is created and migrated by Flyway when the backend starts.
+- **Only the reverse proxy is published.** The other containers are reachable only inside two
+  Docker networks: `web` (proxy, frontend, backend) and `database` (backend, database), so not even
+  the proxy can reach the database.
+- **Reading cars is public.** Creating, editing and deleting cars, the management list and draft
+  listings need the administrator's login.
+- **There is one account**, the administrator from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env`.
+  Visitors do not register or log in. The login is a Spring Security session:
+  - the session lives in the HttpOnly cookie `JSESSIONID` (`Secure` behind HTTPS, `SameSite=Strict`);
+  - changing requests also need the CSRF token: the backend sets the `XSRF-TOKEN` cookie and
+    Angular's HttpClient sends it back in the `X-XSRF-TOKEN` header.
+- **The database schema** is created and migrated by Flyway when the backend starts.
 
-| Host port | Service                                                        |
-| --------- | -------------------------------------------------------------- |
-| 8443      | frontend (nginx, HTTPS) or `npm start`                         |
-| 8080      | backend started locally (in Docker it is only reachable via nginx) |
-| 8081      | Keycloak                                                       |
-| 5432      | PostgreSQL                                                     |
+| Host port | Service                                                                 |
+| --------- | ----------------------------------------------------------------------- |
+| 8443      | the reverse proxy (`docker compose up`) or `npm start`                  |
+| 8080      | backend started locally (in Docker it is only reachable via the proxy)  |
+| 5432      | PostgreSQL, only with `./dev.sh` and only on `127.0.0.1`                |
+
+On a server the proxy uses ports 80 and 443 instead, see [Deployment](#deployment).
 
 ## Requirements
 
-- Docker Desktop (Docker Compose v2)
+- Docker Desktop (Docker Compose v2.24 or newer)
 - [mkcert](https://github.com/FiloSottile/mkcert) for local HTTPS certificates
-- For working without Docker (hot reload):
-  - Node.js `^20.19`, `^22.12` or `>=24` with npm
-  - JDK 21 or newer
-  - Maven 3.9 (there is no `mvnw` in the repo; IntelliJ's bundled Maven works too)
+- For local development without Docker (hot reload):
+  - Node.js `^22.22.3`, `^24.15` or `>=26` with npm
+  - JDK 25 (IntelliJ: *Project Structure → SDK*)
+  - Maven 3.9 or newer (there is no `mvnw` in the repo; IntelliJ's bundled Maven works too)
 
 ## 1. The `.env` file
 
-All services in `docker-compose.yml` read their configuration from `.env` in the repository root.
-The file is git-ignored. Create it from the template:
+`docker-compose.yml` reads its configuration from `.env` in the repository root. The file is
+git-ignored. Create it from the template:
 
 ```bash
 cp sample.env .env
 ```
 
-Values marked `<SAMPLE_VALUE_INSERT_YOUR_OWN>` are yours to choose – this is a local environment,
-nothing has to be obtained from anywhere. Keep the defaults for everything else.
+Replace the `<SAMPLE_VALUE_INSERT_YOUR_OWN>` values; keep the defaults for everything else.
+This is a local environment, so you do not need to get these values from anywhere: choose them
+yourself.
 
-| Variable                                       | What to put there                                                                  |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`           | any database user and password (used by the backend and Keycloak)                 |
-| `POSTGRES_DB`                                  | database name, e.g. `carshop`                                                      |
-| `Backend / Spring` and `Flyway` sections       | keep the defaults                                                                  |
-| `KC_ADMIN`, `KC_ADMIN_PASSWORD`                | login and password for the Keycloak admin console                                  |
-| `KC_REALM_ID`                                  | realm name used in URLs, e.g. `workshop`                                           |
-| `KC_REALM_NAME`                                | realm display name, e.g. `Workshop`                                                |
-| `KC_ROLE_MANAGE_CARS`                          | keep `manage-cars` – the frontend and the backend expect exactly this role name    |
-| `KC_USERNAME`, `KC_USER_*`, `KC_USER_PASSWORD` | the user you will log in to the app with                                           |
-| `KC_CLIENT_ID`                                 | OIDC client id, e.g. `workshop-client`                                             |
-| `KC_REDIRECT_URIS_JSON`                        | JSON array of app URLs: `["https://localhost:8443/*","http://localhost:4200/*"]`  |
-| `KC_POST_LOGOUT_URIS`                          | `+` (same as the redirect URIs) or space-separated URLs                            |
-| `KC_WEB_ORIGINS`                               | `+` (origins of the redirect URIs)                                                 |
-| `KC_FORCE_REIMPORT`                            | `false`; set to `true` once after changing realm settings (resets the users)       |
-| `Keycloak server` section                      | keep the defaults                                                                  |
+| Variable                             | What to put there                                                     |
+| ------------------------------------ | --------------------------------------------------------------------- |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD` | any database user and password (the backend uses the same account)    |
+| `POSTGRES_DB`                        | database name, e.g. `carshop`                                         |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD`   | the administrator's login; the password needs at least 12 characters  |
+| `Backend / Spring`, `Flyway`         | keep the defaults                                                     |
+| `COMPOSE_FILE`, `SITE_ADDRESS`       | leave commented out locally; only for a server                         |
 
-Example values for local development (change the passwords):
-
-```dotenv
-POSTGRES_USER=carshop
-POSTGRES_PASSWORD=change-me
-POSTGRES_DB=carshop
-
-KC_ADMIN=admin
-KC_ADMIN_PASSWORD=change-me
-KC_REALM_ID=workshop
-KC_REALM_NAME=Workshop
-KC_ROLE_MANAGE_CARS=manage-cars
-KC_USERNAME=manager
-KC_USER_FIRST=John
-KC_USER_LAST=Doe
-KC_USER_EMAIL=manager@example.com
-KC_USER_PASSWORD=change-me
-KC_CLIENT_ID=workshop-client
-KC_REDIRECT_URIS_JSON=["https://localhost:8443/*","http://localhost:4200/*"]
-KC_POST_LOGOUT_URIS=+
-KC_WEB_ORIGINS=+
-```
-
-> If your Keycloak database already contains a realm imported by an older version of the template
-> (where the realm name came from `KC_REALM_NAME`), delete that realm in the admin console or reset
-> everything with `docker compose down -v` before starting.
+Random passwords: `openssl rand -base64 24`.
 
 ## 2. HTTPS certificates
 
-nginx in Docker and `npm start` serve the app over HTTPS, so they need a local certificate. mkcert
+The reverse proxy and `npm start` serve the app over HTTPS, so they need a local certificate. mkcert
 creates one and adds its CA to the trusted ones, so the browser does not show warnings.
 
 Install mkcert (once):
@@ -137,33 +105,31 @@ files are git-ignored.
 docker compose up --build -d
 ```
 
-Keycloak needs about half a minute to start and import the realm. Then:
-
-- app: <https://localhost:8443> – log in with the "Zaloguj się" button using `KC_USERNAME` /
-  `KC_USER_PASSWORD`
-- Keycloak admin console: <https://localhost:8443/auth/admin> (`KC_ADMIN` / `KC_ADMIN_PASSWORD`)
+Then open <https://localhost:8443>. "Zaloguj się" opens the login page; log in with
+`ADMIN_USERNAME` / `ADMIN_PASSWORD`.
 
 Useful commands:
 
 ```bash
+docker compose ps                        # what runs, and which ports are published
 docker compose logs -f carshop-backend   # logs of a single service
-docker compose down                      # stop; data stays in the pg_data volume
-docker compose down -v                   # stop and delete all data (database + Keycloak)
+docker compose down                      # stop; the data stays in the postgres_data volume
+docker compose down -v                   # stop and delete all data
 ```
 
 ## 3b. Local development (hot reload)
 
-In this mode only the database and Keycloak run in Docker; the backend and the frontend run locally.
+In this mode only the database runs in Docker; the backend and the frontend run locally.
 
-### Database and Keycloak
+### Database
 
 ```bash
-./dev.sh
+./dev.sh        # add -d to run it in the background
 ```
 
-The script starts `carshop-db` and `keycloak` with `KC_HOSTNAME_URL` cleared, so Keycloak answers at
-<http://localhost:8081/auth> (admin console: <http://localhost:8081/auth/admin>). It needs the `.env`
-file from step 1.
+The script starts `carshop-db` with `docker-compose.dev.yml`, which publishes PostgreSQL on
+`127.0.0.1:5432`. Only this machine can connect to it, and IntelliJ's *Database* tool window can use
+it too. It needs the `.env` file from step 1.
 
 ### Backend
 
@@ -179,8 +145,8 @@ file from step 1.
    - `spring.datasource.url` to `jdbc:postgresql://localhost:5432/<POSTGRES_DB>`
    - `spring.datasource.username` / `spring.datasource.password` to `POSTGRES_USER` /
      `POSTGRES_PASSWORD` from `.env`
-   - the realm in `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` to `KC_REALM_ID` (the
-     sample uses `workshop`)
+   - `app.admin.username` / `app.admin.password` to the login you want to use locally (password: at
+     least 12 characters)
 
 2. Start the application with the `local` profile:
 
@@ -200,21 +166,15 @@ it).
 ```bash
 cd carshopFE
 npm ci
-```
-
-Make sure `realm` and `clientId` in `src/assets/keycloak.json` match `KC_REALM_ID` and
-`KC_CLIENT_ID` from `.env`. In Docker this file is generated by `docker-entrypoint.sh`; locally you
-keep it in sync yourself.
-
-Then run one of:
-
-```bash
 npm start              # https://localhost:8443, uses the certificates from ../certs
-npm run start:local    # http://localhost:4200, no certificates needed
+npm run start:local    # or: http://localhost:4200, no certificates needed
 ```
 
-Both proxy `/api` → `localhost:8080` and `/auth` → `localhost:8081` (`proxy.conf*.json`).
-`npm start` uses port 8443, so do not run it together with the `carshop-frontend` container.
+Both proxy `/api` → `localhost:8080` (`proxy.conf*.json`). `npm start` uses port 8443, so do not run
+it together with the Docker reverse proxy (`docker compose stop reverse-proxy`).
+
+Locally the session cookie has no `Secure` flag, because the dev server talks to the backend over
+plain HTTP. Behind the reverse proxy it has it.
 
 ## Sample data
 
@@ -226,11 +186,15 @@ database:
 ./carshopSeed/seed.sh --clean  # remove them
 ```
 
-It needs the database container running (`./dev.sh -d` or `docker compose up -d`), the backend
-started at least once (Flyway creates the tables) and `python3`. Sample cars are recognised by their
-photo file names (`seed-*.png`), so cars added by hand are never touched. The data lives in
-`carshopSeed/cars.json`; `python3 carshopSeed/generate_seed_sql.py --dump-images <dir>` writes the
-generated photos to a directory for a preview.
+It needs:
+
+- the database container running (`./dev.sh -d` or `docker compose up -d`);
+- the backend started at least once, so that Flyway has created the tables;
+- `python3`.
+
+Sample cars are recognised by their photo file names (`seed-*.png`), so cars added by hand are never
+touched. The data lives in `carshopSeed/cars.json`. To preview the generated photos, run
+`python3 carshopSeed/generate_seed_sql.py --dump-images <dir>`.
 
 ## Code quality
 
@@ -239,6 +203,7 @@ Frontend (`carshopFE/`):
 ```bash
 npm run lint           # ESLint
 npm run format:check   # Prettier (npm run format fixes the files)
+npm test               # unit tests (Vitest)
 npm run build          # production build
 ```
 
@@ -249,5 +214,150 @@ mvn spotless:apply                       # formatting (Eclipse formatter)
 SPRING_PROFILES_ACTIVE=local mvn verify  # tests + spotless:check + Checkstyle
 ```
 
-`CarControllerSecurityTest` runs without a database. `CarshopApplicationTests` starts the whole
+The controller and security tests run without a database. `CarshopApplicationTests` starts the whole
 application, so it needs the database from `./dev.sh` and the `local` profile.
+
+## Deployment
+
+The app runs on any Linux server with Docker, with the same `docker compose` setup as locally:
+
+- `docker-compose.prod.yml` publishes the reverse proxy on ports 80 and 443 instead of 8443;
+- Caddy gets a free Let's Encrypt certificate for your domain and renews it by itself;
+- the database, the backend and the frontend stay unreachable from the internet.
+
+### What you need
+
+- **A server (VPS)** with Ubuntu 24.04, a public IPv4 address and at least 2 GB RAM. 4 GB makes
+  building the images on the server faster. Any provider works, e.g. Hetzner Cloud, OVH or
+  DigitalOcean; most bill by the hour, so a short test costs little.
+- **A domain** pointing to the server. A free subdomain from [DuckDNS](https://www.duckdns.org) is
+  enough, or your own domain with a DNS `A` record set to the server's IP. Let's Encrypt needs the
+  domain.
+- **An SSH key** on your computer (`ls ~/.ssh/id_ed25519.pub`; if missing:
+  `ssh-keygen -t ed25519`).
+
+### 1. Create the server
+
+When you create the server in the provider's console:
+
+- choose **Ubuntu 24.04** and add your **public SSH key** (`cat ~/.ssh/id_ed25519.pub`);
+- if the provider has a **firewall**, allow only incoming TCP **22, 80, 443** (and UDP 443 for
+  HTTP/3).
+
+Then point the domain to the server's IP (DuckDNS: enter the IP; own domain: `A` record for `@`, and
+for `www` if you want it too). A new domain often comes with records pointing to the registrar's
+parking page: replace those, and delete any `AAAA` record unless it holds the server's IPv6 address.
+Let's Encrypt checks the domain over IPv6 when there is an `AAAA` record, so a wrong one blocks the
+certificate. Check it from your computer:
+
+```bash
+dig +short your-domain         # must print the server's IP before you start the app
+dig +short AAAA your-domain    # empty, or the server's IPv6 address
+```
+
+### 2. Secure the server
+
+```bash
+ssh root@SERVER_IP
+
+apt update && apt upgrade -y
+adduser deploy                      # choose a password, sudo asks for it
+usermod -aG sudo deploy
+rsync -a --chown=deploy:deploy ~/.ssh /home/deploy
+
+# SSH only with a key, no root login
+printf 'PermitRootLogin no\nPasswordAuthentication no\n' > /etc/ssh/sshd_config.d/00-hardening.conf
+systemctl restart ssh
+
+# 2 GB swap, so building the frontend does not run out of memory
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+```
+
+**Keep this session open** until `ssh deploy@SERVER_IP` works from a new terminal. Ubuntu installs
+security updates automatically (`unattended-upgrades`).
+
+Docker publishes ports past the system firewall (`ufw`). That is why this setup publishes nothing
+but the proxy, and why the provider's firewall from step 1 is the one that counts.
+
+### 3. Install Docker and get the code
+
+```bash
+ssh deploy@SERVER_IP
+
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker deploy
+exit                                # log in again so the docker group applies
+```
+
+```bash
+ssh deploy@SERVER_IP
+git clone https://github.com/<owner>/<repository>.git ~/carshop
+cd ~/carshop
+```
+
+If the repository is private, use a deploy key:
+
+1. On the server, run `ssh-keygen -t ed25519` and copy `~/.ssh/id_ed25519.pub`.
+2. On GitHub, add it under the repository's *Settings → Deploy keys* (read-only).
+3. Clone with the `git@github.com:...` URL.
+
+### 4. Configure
+
+```bash
+cp sample.env .env
+chmod 600 .env
+nano .env
+```
+
+- Set **new** passwords (`openssl rand -base64 24`), not the ones from your local `.env`.
+- Uncomment the two server lines at the end and set your domain:
+
+  ```dotenv
+  COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+  SITE_ADDRESS=your-domain, www.your-domain
+  ```
+
+  List every name that points to the server, separated by `, `; Caddy gets a certificate for each.
+
+  With `COMPOSE_FILE` set, every `docker compose` command in this directory uses the server
+  settings automatically.
+
+### 5. Start
+
+```bash
+docker compose up -d --build        # the first build takes a few minutes
+docker compose ps                   # only carshop-proxy publishes ports (80, 443)
+docker compose logs -f reverse-proxy   # "certificate obtained successfully", Ctrl+C to leave
+./carshopSeed/seed.sh               # optional: the sample cars
+```
+
+Open `https://your-domain` and log in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`. From your computer,
+`nc -vz SERVER_IP 5432` must fail: the database is not reachable from outside.
+
+### Day-to-day
+
+Update after a change in the repository:
+
+```bash
+cd ~/carshop && git pull && docker compose up -d --build && docker image prune -f
+```
+
+Logs:
+
+```bash
+docker compose logs -f carshop-backend
+```
+
+Backup of the database:
+
+```bash
+docker compose exec -T carshop-db pg_dump -U "$(grep ^POSTGRES_USER= .env | cut -d= -f2)" \
+  "$(grep ^POSTGRES_DB= .env | cut -d= -f2)" | gzip > backup-$(date +%F).sql.gz
+```
+
+To restore a backup, run it through
+`docker compose exec -T carshop-db psql -U <user> -d <db>` on an empty database.
+
+To end the test, delete the server (and its IP address) in the provider's console; billing stops
+with it.

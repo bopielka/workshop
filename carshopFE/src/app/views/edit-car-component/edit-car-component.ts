@@ -1,4 +1,11 @@
-import { Component, effect, inject, TemplateRef, ViewChild } from '@angular/core';
+import {
+  Component,
+  effect,
+  inject,
+  TemplateRef,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NZ_MODAL_DATA, NzModalModule, NzModalRef } from 'ng-zorro-antd/modal';
@@ -30,6 +37,7 @@ import { Role } from '@/app/domain/enums/Role';
     NzFormDirective,
     CarFormFieldsComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './edit-car-component.html',
 })
 export class EditCarFormComponent {

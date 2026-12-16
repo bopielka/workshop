@@ -51,6 +51,25 @@ class CarServiceTest {
   }
 
   @Test
+  void draftFlagChangesWithoutTouchingTheRest() {
+    givenCar(4L, true);
+    assertThat(carService.setDraft(4L, false).isDraft()).isFalse();
+    assertThat(carRepository.findById(4L)).hasValueSatisfying(car -> {
+      assertThat(car.isDraft()).isFalse();
+      assertThat(car.getId()).isEqualTo(4L);
+    });
+  }
+
+  @Test
+  void draftFlagOfMissingCarIsNotFound() {
+    when(carRepository.findById(5L)).thenReturn(Optional.empty());
+    assertThatThrownBy(() -> carService.setDraft(5L, false))
+        .isInstanceOf(ResponseStatusException.class)
+        .extracting(e -> ((ResponseStatusException) e).getStatusCode())
+        .isEqualTo(HttpStatus.NOT_FOUND);
+  }
+
+  @Test
   void draftIsVisibleToManagers() {
     givenCar(3L, true);
     when(securityService.isManager()).thenReturn(true);

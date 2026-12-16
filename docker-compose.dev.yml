@@ -1,0 +1,6 @@
+# Local development (dev.sh): the backend started from the IDE and the IDE's database tools reach
+# PostgreSQL on localhost. Bound to 127.0.0.1, so no other machine can connect.
+services:
+  carshop-db:
+    ports:
+      - "127.0.0.1:5432:5432"

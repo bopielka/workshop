@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CarCardComponent } from '@/app/shared/components/car-card-component/car-card-component';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -24,6 +24,7 @@ import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
     NzRowDirective,
     NzColDirective,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './home-component.html',
 })
 export class HomeComponent {

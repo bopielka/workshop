@@ -13,6 +13,15 @@ describe('CarCardComponent', () => {
 
     fixture = TestBed.createComponent(CarCardComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('car', {
+      id: 1,
+      model: 'Corolla',
+      make: 'Toyota',
+      yearOfProduction: 2015,
+      mileage: 120000,
+      price: 39900,
+      isDraft: false,
+    });
     fixture.detectChanges();
   });
 

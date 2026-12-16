@@ -1,9 +1,11 @@
 import {
   ApplicationConfig,
+  inject,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZoneChangeDetection,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, TitleStrategy } from '@angular/router';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query-experimental';
 
 import { routes } from '@/app/app.routes';
@@ -14,47 +16,31 @@ import en from '@angular/common/locales/en';
 import pl from '@angular/common/locales/pl';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideTranslateService } from '@ngx-translate/core';
-import {
-  createInterceptorCondition,
-  INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG,
-  IncludeBearerTokenCondition,
-  includeBearerTokenInterceptor,
-  provideKeycloak,
-} from 'keycloak-angular';
+import { AuthService } from '@/app/shared/services/auth.service';
+import { sessionExpiredInterceptor } from '@/app/shared/services/session-expired.interceptor';
+import { PageTitleStrategy } from '@/app/shared/services/page-title.strategy';
 
 registerLocaleData(en);
 registerLocaleData(pl);
 
-// Send the Keycloak access token with every backend call (only when the user is logged in).
-const backendApiCondition = createInterceptorCondition<IncludeBearerTokenCondition>({
-  urlPattern: /^\/api\//,
-});
-
-export function buildAppConfig(realm: string, clientId: string): ApplicationConfig {
-  return {
-    providers: [
-      provideBrowserGlobalErrorListeners(),
-      provideZoneChangeDetection({ eventCoalescing: true }),
-      provideRouter(routes),
-      provideHttpClient(withInterceptors([includeBearerTokenInterceptor])),
-      { provide: INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG, useValue: [backendApiCondition] },
-      provideNzI18n(pl_PL),
-      provideAnimationsAsync(),
-      provideTranslateService({ fallbackLang: 'pl', lang: 'pl' }),
-      provideTanStackQuery(new QueryClient()),
-      provideKeycloak({
-        config: {
-          url: '/auth',
-          realm,
-          clientId,
-        },
-        initOptions: {
-          onLoad: 'check-sso',
-          checkLoginIframe: false,
-          silentCheckSsoRedirectUri: `${window.location.origin}/assets/silent-check-sso.html`,
-          pkceMethod: 'S256',
-        },
-      }),
-    ],
-  };
-}
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideZoneChangeDetection({ eventCoalescing: true }),
+    provideRouter(routes),
+    // translated browser tab titles
+    { provide: TitleStrategy, useExisting: PageTitleStrategy },
+    // XSRF protection is on by default: the XSRF-TOKEN cookie goes back as the X-XSRF-TOKEN header
+    provideHttpClient(withInterceptors([sessionExpiredInterceptor])),
+    // know who is logged in before the first route is resolved (an unreachable backend = nobody)
+    provideAppInitializer(() =>
+      inject(AuthService)
+        .refresh()
+        .catch(() => undefined),
+    ),
+    provideNzI18n(pl_PL),
+    provideAnimationsAsync(),
+    provideTranslateService({ fallbackLang: 'pl', lang: 'pl' }),
+    provideTanStackQuery(new QueryClient()),
+  ],
+};

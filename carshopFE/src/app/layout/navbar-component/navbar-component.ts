@@ -1,9 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { NzMenuDirective, NzMenuDividerDirective, NzMenuItemComponent } from 'ng-zorro-antd/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { NgOptimizedImage } from '@angular/common';
-import { noop } from 'rxjs';
 import { NzHeaderComponent } from 'ng-zorro-antd/layout';
 import { NzFlexDirective } from 'ng-zorro-antd/flex';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
@@ -30,6 +29,7 @@ import { Role } from '@/app/domain/enums/Role';
     NzDrawerComponent,
     NzDrawerContentDirective,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './navbar-component.html',
 })
 export class NavbarComponent {
@@ -37,17 +37,18 @@ export class NavbarComponent {
 
   protected authService = inject(AuthService);
   protected translate = inject(TranslateService);
+  private router = inject(Router);
 
   protected get otherLang(): string {
-    return this.translate.currentLang === 'pl' ? 'English' : 'Polski';
+    return this.translate.currentLang() === 'pl' ? 'English' : 'Polski';
   }
 
   protected get langTooltip(): string {
-    return this.translate.currentLang === 'pl' ? 'Zmień język' : 'Switch language';
+    return this.translate.currentLang() === 'pl' ? 'Zmień język' : 'Switch language';
   }
 
   protected toggleLang(): void {
-    this.translate.use(this.translate.currentLang === 'pl' ? 'en' : 'pl');
+    this.translate.use(this.translate.currentLang() === 'pl' ? 'en' : 'pl');
   }
 
   protected isManager(): boolean {
@@ -55,10 +56,11 @@ export class NavbarComponent {
   }
 
   protected isLoggedIn(): boolean {
-    return this.authService.isLoggedIn;
+    return this.authService.isLoggedIn();
   }
 
-  logout() {
-    this.authService.logout().then(noop);
+  protected async logout(): Promise<void> {
+    await this.authService.logout();
+    await this.router.navigate(['/home']);
   }
 }

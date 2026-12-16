@@ -1,4 +1,4 @@
-import { Component, input, output, TemplateRef } from '@angular/core';
+import { Component, input, output, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { NzPaginationComponent } from 'ng-zorro-antd/pagination';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
@@ -20,6 +20,7 @@ import { CarCardDto } from '@/app/domain/dto/CarCardDto';
     CarCardComponent,
     SearchBarComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './cars-grid.html',
 })
 export class CarsGridComponent {

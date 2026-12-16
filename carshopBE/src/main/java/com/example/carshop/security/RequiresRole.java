@@ -9,8 +9,8 @@ import java.lang.annotation.Target;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 /**
- * Allows the call only for a user whose access token has the given Keycloak role. Without a token
- * the response is 401, with a token but without the role 403.
+ * Allows the call only for a logged-in user with the given role. Without a login the response is
+ * 401, logged in but without the role 403.
  *
  * <pre>
  * &#64;RequiresRole(Roles.MANAGE_CARS)
