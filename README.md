@@ -221,12 +221,9 @@ GitHub Actions builds and tests both apps on every push: the backend with `mvn p
 throwaway PostgreSQL for `CarshopApplicationTests`), the frontend with `npm test` and `npm run build`.
 
 - `.github/workflows/ci.yml` (CI): pushes to branches other than `main`, the checks only.
-- `.github/workflows/pipeline.yml` (Pipeline): pushes and merges to `main`, the same checks plus a
-  deploy that waits for approval. To deploy: open the run, "Review deployments" → `production` →
-  "Approve and deploy". Only the newest commit of `main` can be deployed, and only after the checks
-  pass. The approval comes from the `production` environment (Settings → Environments: required
-  reviewer, deployment branch `main`); create it before the workflow reaches `main`, otherwise every
-  push to `main` deploys at once.
+- `.github/workflows/pipeline.yml` (Pipeline): pushes and merges to `main`, the same checks plus an
+  optional deploy. To deploy: Actions → Pipeline → Run workflow on `main` with "Deploy to the
+  server" ticked. The deploy starts only after the checks pass, and only from `main`.
 
 ## Deployment
 

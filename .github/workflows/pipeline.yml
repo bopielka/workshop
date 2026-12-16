@@ -1,19 +1,13 @@
-# The pipeline of main: build + tests (ci.yml), then a deploy to the VPS that waits for a click.
+# The pipeline of main: build + tests (ci.yml), then an optional deploy to the VPS.
 # Other branches run only ci.yml, so their runs have no deploy job at all.
 #
-# - Every push or merge to main: build + tests; if they pass, the Deploy job waits for approval
-#   (GitHub's version of a GitLab "when: manual" job). In the run: "Review deployments" → tick
-#   production → "Approve and deploy". Not approved, nothing happens ("Reject" it, or it expires
-#   after 30 days).
-# - Actions → Pipeline → Run workflow (main): the same for the current main, e.g. to redeploy after
-#   a change of the secrets.
-# - Only the newest commit of main can be deployed: approving an older, forgotten run fails instead
-#   of taking the server back to old code. Started on another branch, the Deploy job fails too.
-#
-# One-time GitHub setup, BEFORE this file reaches main: Settings → Environments → New environment
-# "production" → Required reviewers: you ("Prevent self-review" unticked) → Save protection rules;
-# Deployment branches and tags: Selected → main. Without it GitHub creates the environment on the
-# first run with no rules at all, and every push to main deploys at once.
+# - Every push or merge to main: build + tests; the Deploy job shows as skipped.
+# - To deploy: Actions → Pipeline → Run workflow, branch main, tick "Deploy to the server".
+#   Build + tests of that commit run first; the deploy starts only if they pass.
+#   The deploy is possible only from main, and only of its newest commit: ticked on any other
+#   branch (or an old deploy run re-run), the Deploy job fails at its first step and nothing is sent
+#   to the server. Unticked, a manual run only repeats the checks.
+#   Pushes to main never deploy by themselves.
 #
 # The deploy builds .env from the repository's Actions secrets, sends it to the server over SSH,
 # then on the server: git checkout of the tested commit + docker compose up -d --build.
@@ -27,11 +21,18 @@
 #
 # One-time server setup: README, "Deployment" (Docker installed, repository cloned to DEPLOY_PATH).
 name: Pipeline
+# deploy runs are easy to spot in the list; the others keep the default name (the commit message)
+run-name: ${{ inputs.deploy && format('Deploy {0}', github.ref_name) || '' }}
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy to the server after the checks pass (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,12 +45,9 @@ jobs:
   deploy:
     name: Deploy
     needs: checks
+    if: inputs.deploy
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # the rules of this environment (Settings → Environments) hold the job until it is approved
-    environment:
-      name: production
-      url: https://opielka.duckdns.org
     # a second deploy waits for the running one instead of building next to it
     concurrency:
       group: deploy-production
@@ -59,8 +57,9 @@ jobs:
       DEPLOY_PATH: /root/workshop
       SITE_ADDRESS: opielka.duckdns.org
     steps:
-      # Checked after the approval, so it holds however long the job has been waiting. "Run workflow"
-      # lets you pick any branch: such a run fails here too (a skipped deploy would look fine).
+      # "Run workflow" lets you pick any branch, and "Re-run jobs" of an old deploy run would take the
+      # server back to old code: both fail here, before the server is touched (a silently skipped
+      # deploy would look like a success)
       - name: Only the newest commit of main
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,7 +70,7 @@ jobs:
           fi
           latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           if [ "$latest" != "$GITHUB_SHA" ]; then
-            echo "::error::main is already at ${latest:0:7}, deploy from the run of that commit (this one would take the server back to ${GITHUB_SHA:0:7})" >&2
+            echo "::error::main is already at ${latest:0:7}, start a new deploy (this run would take the server back to ${GITHUB_SHA:0:7})" >&2
             exit 1
           fi
 
