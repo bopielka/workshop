@@ -1,4 +1,5 @@
-# Deploys the app to the VPS on every push to main (or by hand: Actions → Deploy → Run workflow).
+# Deploys the app to the VPS, only by hand: Actions → Deploy → Run workflow (choose the branch,
+# main by default). Pushes never deploy by themselves.
 #
 # The runner builds .env from the repository's Actions secrets, sends it to the server over SSH,
 # then on the server: git pull + docker compose up -d --build.
@@ -14,11 +15,9 @@
 name: Deploy
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
-# a newer push waits for the running deploy instead of building next to it
+# a second run waits for the running deploy instead of building next to it
 concurrency:
   group: deploy-production
   cancel-in-progress: false
@@ -102,7 +101,7 @@ jobs:
           ssh vps "DEPLOY_PATH='$DEPLOY_PATH' GITHUB_SHA='$GITHUB_SHA' bash -s" <<'EOF'
           set -euo pipefail
           cd "$DEPLOY_PATH"
-          git fetch --quiet origin main
+          git fetch --quiet origin
           git checkout --quiet --detach "$GITHUB_SHA"
           docker compose up -d --build --remove-orphans
           docker image prune -f
