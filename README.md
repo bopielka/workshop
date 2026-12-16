@@ -217,6 +217,11 @@ SPRING_PROFILES_ACTIVE=local mvn verify  # tests + spotless:check + Checkstyle
 The controller and security tests run without a database. `CarshopApplicationTests` starts the whole
 application, so it needs the database from `./dev.sh` and the `local` profile.
 
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push, to any branch: the backend is built
+and tested (`mvn package`, with a throwaway PostgreSQL for `CarshopApplicationTests`), the frontend is
+tested and built. The deploy workflow (`.github/workflows/deploy.yml`, started by hand) runs only from
+`main`, runs the same checks first and sends nothing to the server if they fail.
+
 ## Deployment
 
 The app runs on any Linux server with Docker, with the same `docker compose` setup as locally:

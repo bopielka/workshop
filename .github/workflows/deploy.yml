@@ -1,5 +1,9 @@
-# Deploys the app to the VPS, only by hand: Actions → Deploy → Run workflow (choose the branch,
-# main by default). Pushes never deploy by themselves.
+# Deploys the app to the VPS, only by hand and only from main: Actions → Deploy → Run workflow.
+# Started on any other branch, the run fails before it builds or sends anything. Pushes never
+# deploy by themselves.
+#
+# Then the CI workflow (ci.yml) builds and tests that commit; nothing is sent to the server
+# unless it passes.
 #
 # The runner builds .env from the repository's Actions secrets, sends it to the server over SSH,
 # then on the server: git pull + docker compose up -d --build.
@@ -28,7 +32,25 @@ env:
   SITE_ADDRESS: opielka.duckdns.org
 
 jobs:
+  # "Run workflow" lets you pick any branch; a failed run says why, a skipped one would look fine
+  main-only:
+    name: Only from main
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Refuse other branches
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Deploy runs only from main, this run was started on ${GITHUB_REF_NAME}" >&2
+          exit 1
+
+  checks:
+    name: Checks
+    needs: main-only
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
