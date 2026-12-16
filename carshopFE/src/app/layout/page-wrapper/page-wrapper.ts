@@ -1,10 +1,12 @@
 import { Component, input } from '@angular/core';
+import { NzCardComponent } from 'ng-zorro-antd/card';
+import { NzFlexDirective } from 'ng-zorro-antd/flex';
+import { NzTypographyComponent } from 'ng-zorro-antd/typography';
 
 @Component({
   selector: 'app-page-wrapper',
-  imports: [],
+  imports: [NzCardComponent, NzFlexDirective, NzTypographyComponent],
   templateUrl: './page-wrapper.html',
-  styleUrl: './page-wrapper.scss',
 })
 export class PageWrapperComponent {
   title = input('');

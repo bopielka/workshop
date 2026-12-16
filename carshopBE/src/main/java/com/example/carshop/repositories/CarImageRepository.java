@@ -1,5 +1,6 @@
 package com.example.carshop.repositories;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,7 +14,11 @@ import com.example.carshop.domain.entity.CarImageEntity;
 @Repository
 public interface CarImageRepository extends JpaRepository<CarImageEntity, Long> {
 
-  List<CarImageEntity> findByCarId(Long carId);
+  @Query("SELECT new com.example.carshop.repositories.CarImageMetadata(i.id, i.car.id, i.filename, i.contentType, i.size, i.isMain) FROM CarImageEntity i WHERE i.car.id IN :carIds ORDER BY i.id")
+  List<CarImageMetadata> findMetadataByCarIds(@Param("carIds") Collection<Long> carIds);
+
+  @Query("SELECT i.id FROM CarImageEntity i WHERE i.car.id = :carId")
+  List<Long> findIdsByCarId(@Param("carId") Long carId);
 
   @Modifying
   @Query("UPDATE CarImageEntity img SET img.isMain = false WHERE img.car.id = :carId")

@@ -1,20 +1,36 @@
-<div class="car-card" [class.car-card--draft]="car().isDraft" (click)="navigate()">
-  @if (car().isDraft) {
-    <div class="car-card__draft-badge">{{ 'draft' | translate }}</div>
+@if (car().isDraft) {
+  <nz-ribbon [nzText]="'draft' | translate" nzColor="gold">
+    <ng-container [ngTemplateOutlet]="card" />
+  </nz-ribbon>
+} @else {
+  <ng-container [ngTemplateOutlet]="card" />
+}
+
+<ng-template #card>
+  <nz-card nzHoverable nzSize="small" [nzCover]="cover" (click)="navigate()">
+    <nz-flex nzJustify="space-between" nzGap="small">
+      <nz-flex nzVertical>
+        <strong nz-typography>{{ car().make }} {{ car().model }}</strong>
+        <span nz-typography nzType="secondary">{{ car().yearOfProduction }}</span>
+      </nz-flex>
+      <nz-flex nzVertical nzAlign="end">
+        <strong nz-typography>
+          {{ car().price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl' }}
+        </strong>
+        <span nz-typography nzType="secondary">
+          {{ car().mileage | number: '1.0-0' : 'pl' }} km
+        </span>
+      </nz-flex>
+    </nz-flex>
+  </nz-card>
+</ng-template>
+
+<ng-template #cover>
+  @if (imageUrl; as src) {
+    <img class="aspect-[16/10] object-cover" [src]="src" [alt]="car().make + ' ' + car().model" />
+  } @else {
+    <nz-flex class="aspect-[16/10]" nzJustify="center" nzAlign="center">
+      <nz-empty nzNotFoundImage="simple" [nzNotFoundContent]="'no_photos' | translate" />
+    </nz-flex>
   }
-  <div class="car-card__header">
-    <div class="car-card__info">
-      <span class="car-card__title">{{ car().model }} {{ car().make }}</span>
-      <span class="car-card__year">{{ car().yearOfProduction }}</span>
-    </div>
-    <div class="car-card__price-col">
-      <span class="car-card__price">{{
-        car().price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl'
-      }}</span>
-      <span class="car-card__year">{{ car().mileage | number: '1.0-0' : 'pl' }} km</span>
-    </div>
-  </div>
-  <div class="car-card__image">
-    <img [src]="imageUrl" [alt]="car().make + ' ' + car().model" />
-  </div>
-</div>
+</ng-template>

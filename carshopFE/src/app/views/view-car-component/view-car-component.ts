@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, TemplateRef, ViewChild } from '@angular/core';
+import { Component, computed, effect, inject, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
@@ -6,12 +6,19 @@ import { CurrencyPipe, DecimalPipe, LowerCasePipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
 import { NzUploadFile } from 'ng-zorro-antd/upload';
-import { NzModalModule, NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
+import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
+import { NzFlexDirective } from 'ng-zorro-antd/flex';
+import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
+import { NzDescriptionsModule } from 'ng-zorro-antd/descriptions';
+import { NzCardComponent } from 'ng-zorro-antd/card';
+import { NzStatisticComponent } from 'ng-zorro-antd/statistic';
+import { NzTypographyComponent } from 'ng-zorro-antd/typography';
 import { PageWrapperComponent } from '@/app/layout/page-wrapper/page-wrapper';
 import { ImageCarouselComponent } from '@/app/shared/components/image-carousel/image-carousel';
 import { injectCarQuery, injectUpdateCarMutation } from '@/app/api/car/car-service';
+import { carImageUrl } from '@/app/api/car/car-http-client';
 import { AuthService } from '@/app/shared/services/auth.service';
 import { Role } from '@/app/domain/enums/Role';
 import { EditCarFormComponent } from '@/app/views/edit-car-component/edit-car-component';
@@ -29,13 +36,17 @@ import { EditCarFormComponent } from '@/app/views/edit-car-component/edit-car-co
     NzModalModule,
     NzButtonComponent,
     NzIconDirective,
+    NzFlexDirective,
+    NzRowDirective,
+    NzColDirective,
+    NzDescriptionsModule,
+    NzCardComponent,
+    NzStatisticComponent,
+    NzTypographyComponent,
   ],
   templateUrl: './view-car-component.html',
-  styleUrl: './view-car-component.scss',
 })
 export class ViewCarComponent {
-  @ViewChild('galleryTpl') private galleryTpl!: TemplateRef<void>;
-
   private idParam = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((p) => Number(p.get('id')))),
     { initialValue: 0 },
@@ -48,12 +59,12 @@ export class ViewCarComponent {
 
   protected carQuery = injectCarQuery(() => this.idParam());
   protected toggleDraftMutation = injectUpdateCarMutation();
-  protected modalRef: NzModalRef | null = null;
+  private carousel = viewChild(ImageCarouselComponent);
 
   constructor() {
+    // e.g. 404 – a missing car, or a draft opened by someone who is not a manager
     effect(() => {
-      const car = this.carQuery.data();
-      if (car?.isDraft && !this.authService.hasRole(Role.MANAGE_CARS)) {
+      if (this.carQuery.isError()) {
         this.router.navigate(['/home']);
       }
     });
@@ -61,7 +72,7 @@ export class ViewCarComponent {
 
   protected title = computed(() => {
     const car = this.carQuery.data();
-    return car ? `${car.model} ${car.make}` : '';
+    return car ? `${car.make} ${car.model}` : '';
   });
 
   protected carouselFiles = computed((): NzUploadFile[] => {
@@ -70,31 +81,21 @@ export class ViewCarComponent {
     const main = car.images.find((img) => img.isMain);
     const rest = car.images.filter((img) => !img.isMain);
     return (main ? [main, ...rest] : car.images).map((img) => ({
-      uid: img.id,
+      uid: String(img.id),
       name: img.filename,
-      url: `/api/cars/images/${img.id}`,
+      url: carImageUrl(img.id),
     }));
   });
 
   protected coverUid = computed((): string | null => {
     const car = this.carQuery.data();
     if (!car) return null;
-    return car.images.find((img) => img.isMain)?.id ?? null;
+    const main = car.images.find((img) => img.isMain);
+    return main ? String(main.id) : null;
   });
 
-  openGalleryModal(): void {
-    this.modalRef = this.modalService.create({
-      nzContent: this.galleryTpl,
-      nzWidth: '80vw',
-      nzBodyStyle: { padding: '0', overflow: 'hidden', position: 'relative', height: '80vh' },
-      nzFooter: null,
-      nzClosable: false,
-      nzClassName: 'gallery-modal',
-    });
-  }
-
-  protected closeGalleryModal(): void {
-    this.modalRef?.close();
+  protected openGallery(): void {
+    this.carousel()?.preview(0);
   }
 
   protected toggleDraft(): void {
@@ -102,9 +103,9 @@ export class ViewCarComponent {
     if (!car) return;
     const { images, id, ...carFields } = car;
     this.toggleDraftMutation.mutate({
-      id: Number(id),
+      id,
       car: { ...carFields, isDraft: !car.isDraft },
-      keepImageIds: images.map((img) => Number(img.id)),
+      keepImageIds: images.map((img) => img.id),
       newImages: [],
     });
   }
@@ -116,8 +117,6 @@ export class ViewCarComponent {
       nzTitle: this.translateService.instant('edit'),
       nzWidth: '90vw',
       nzFooter: null,
-      nzClassName: 'car-edit-modal',
-      nzBodyStyle: { padding: '20px 24px', overflowY: 'auto', maxHeight: '85vh' },
     });
   }
 }

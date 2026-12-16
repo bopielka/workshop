@@ -1,24 +1,19 @@
 import { Component, effect, inject, TemplateRef, ViewChild } from '@angular/core';
-import {
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { TranslatePipe } from '@ngx-translate/core';
 import { NZ_MODAL_DATA, NzModalModule, NzModalRef } from 'ng-zorro-antd/modal';
 import { NzUploadFile } from 'ng-zorro-antd/upload';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
+import { NzFlexDirective } from 'ng-zorro-antd/flex';
+import { NzFormDirective } from 'ng-zorro-antd/form';
 import { CarDto } from '@/app/domain/dto/CarDto';
-import { FuelType } from '@/app/domain/types/FuelType';
-import { GearboxType } from '@/app/domain/types/GearboxType';
-import { BodyType } from '@/app/domain/types/BodyType';
 import { injectCarQuery, injectUpdateCarMutation } from '@/app/api/car/car-service';
+import { carImageUrl } from '@/app/api/car/car-http-client';
 import { MessageService } from '@/app/shared/services/message.service';
 import { CarFormFieldsComponent } from '@/app/shared/components/car-form-fields/car-form-fields';
+import { CarForm, createCarForm } from '@/app/shared/components/car-form-fields/car-form';
 import { AuthService } from '@/app/shared/services/auth.service';
 import { Role } from '@/app/domain/enums/Role';
 
@@ -31,10 +26,11 @@ import { Role } from '@/app/domain/enums/Role';
     NzButtonComponent,
     NzIconDirective,
     NzSpinComponent,
+    NzFlexDirective,
+    NzFormDirective,
     CarFormFieldsComponent,
   ],
   templateUrl: './edit-car-component.html',
-  styleUrl: './edit-car-component.scss',
 })
 export class EditCarFormComponent {
   @ViewChild('msgTpl') private msgTpl!: TemplateRef<void>;
@@ -48,19 +44,13 @@ export class EditCarFormComponent {
   protected carQuery = injectCarQuery(() => this.carId);
   protected updateMutation = injectUpdateCarMutation();
 
-  protected carDetailsForm!: FormGroup<{
-    [K in keyof Omit<CarDto, 'images'>]: FormControl<CarDto[K] | null>;
-  }>;
+  protected carDetailsForm: CarForm = createCarForm(inject(FormBuilder));
   protected fileList: NzUploadFile[] = [];
   protected coverUid: string | null = null;
 
   private prefilled = false;
 
-  constructor(
-    private fb: FormBuilder,
-    protected translateService: TranslateService,
-  ) {
-    this.carDetailsForm = this.initializeForm();
+  constructor() {
     effect(() => {
       const car = this.carQuery.data();
       if (car && !this.prefilled) {
@@ -72,32 +62,6 @@ export class EditCarFormComponent {
 
   get isFormValid(): boolean {
     return this.carDetailsForm?.valid && this.fileList.length > 0;
-  }
-
-  private initializeForm() {
-    return this.fb.group<{ [K in keyof Omit<CarDto, 'images'>]: FormControl<CarDto[K] | null> }>({
-      id: this.fb.control<string | null>(null),
-      model: this.fb.control<string | null>(null, Validators.required),
-      make: this.fb.control<string | null>(null, Validators.required),
-      yearOfProduction: this.fb.control<number | null>(null, [
-        Validators.required,
-        Validators.min(1886),
-      ]),
-      mileage: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
-      fuelType: this.fb.control<FuelType | null>(null, Validators.required),
-      power: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
-      capacity: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
-      doorCount: this.fb.control<number | null>(null, [
-        Validators.required,
-        Validators.min(1),
-        Validators.max(9),
-      ]),
-      bodyType: this.fb.control<BodyType | null>(null, Validators.required),
-      gearboxType: this.fb.control<GearboxType | null>(null, Validators.required),
-      description: this.fb.control<string | null>(null, Validators.required),
-      price: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
-      isDraft: this.fb.control<boolean | null>(false),
-    });
   }
 
   private prefillForm(car: CarDto): void {
@@ -121,13 +85,13 @@ export class EditCarFormComponent {
     const rest = car.images.filter((img) => !img.isMain);
     const sorted = main ? [main, ...rest] : car.images;
     this.fileList = sorted.map((img) => ({
-      uid: img.id,
+      uid: String(img.id),
       name: img.filename,
-      url: `/api/cars/images/${img.id}`,
+      url: carImageUrl(img.id),
       status: 'done' as const,
       percent: 100,
     }));
-    this.coverUid = main?.id ?? null;
+    this.coverUid = main ? String(main.id) : null;
   }
 
   close(): void {
@@ -153,7 +117,7 @@ export class EditCarFormComponent {
     const newImages = sorted.filter((f) => !!f.originFileObj).map((f) => f.originFileObj as File);
 
     this.updateMutation.mutate(
-      { id: Number(id), car: carFields as Omit<CarDto, 'id' | 'images'>, keepImageIds, newImages },
+      { id: id!, car: carFields as Omit<CarDto, 'id' | 'images'>, keepImageIds, newImages },
       {
         onSuccess: () => {
           this.msg.success('car_saved_success', this.msgTpl);

@@ -51,6 +51,8 @@
   "price": "Price",
   "currency": "USD",
   "photos": "Photos",
+  "no_photos": "No photos",
+  "photo_too_large": "Photo {{name}} is larger than 10 MB",
   "save": "Save",
   "save_draft": "Save draft",
   "delete_photo": "Delete photo",
@@ -61,5 +63,5 @@
   "activate_listing": "Activate listing",
   "deactivate_listing": "Deactivate listing",
   "draft": "Draft",
-  "created_by": "Created by HexDev"
+  "created_by": "Created by Bartłomiej Opiełka"
 }

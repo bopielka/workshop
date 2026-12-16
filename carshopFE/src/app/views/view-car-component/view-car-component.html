@@ -1,8 +1,8 @@
 <app-page-wrapper [title]="title()">
   @if (carQuery.data(); as car) {
-    <div actions class="car-actions">
-      <span class="car-price">{{ car.price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl' }}</span>
-      <button nz-button nzShape="round" nzSize="large" (click)="openGalleryModal()">
+    <div actions nz-flex nzAlign="center" nzGap="middle" nzWrap="wrap">
+      <nz-statistic [nzValue]="(car.price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl') ?? ''" />
+      <button nz-button nzShape="round" nzSize="large" (click)="openGallery()">
         <nz-icon nzType="zoom-in" nzTheme="outline" />
         {{ 'zoom_photos' | translate }}
       </button>
@@ -27,66 +27,51 @@
     </div>
   }
   @if (carQuery.isLoading()) {
-    <div class="loading-center">
-      <nz-spin nzSize="large" />
-    </div>
+    <nz-flex nzJustify="center">
+      <nz-spin nzSimple nzSize="large" />
+    </nz-flex>
   } @else if (carQuery.data(); as car) {
-    <div class="car-view">
-      <div class="car-view__info">
-        <div class="info-row">
-          <span class="info-row__label">{{ 'year_of_production' | translate }}</span>
-          <span class="info-row__value">{{ car.yearOfProduction }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-row__label">{{ 'mileage' | translate }}</span>
-          <span class="info-row__value">{{ car.mileage | number: '1.0-0' : 'pl' }} km</span>
-        </div>
-        <div class="info-row">
-          <span class="info-row__label">{{ 'fuel_type' | translate }}</span>
-          <span class="info-row__value">{{ car.fuelType | lowercase | translate }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-row__label">{{ 'power' | translate }}</span>
-          <span class="info-row__value">{{ car.power }} KM</span>
-        </div>
-        <div class="info-row">
-          <span class="info-row__label">{{ 'capacity' | translate }}</span>
-          <span class="info-row__value">{{ car.capacity }} cm³</span>
-        </div>
-        <div class="info-row">
-          <span class="info-row__label">{{ 'gearbox' | translate }}</span>
-          <span class="info-row__value">{{ car.gearboxType | lowercase | translate }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-row__label">{{ 'body_type' | translate }}</span>
-          <span class="info-row__value">{{ car.bodyType | lowercase | translate }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-row__label">{{ 'door_count' | translate }}</span>
-          <span class="info-row__value">{{ car.doorCount }}</span>
-        </div>
+    <div nz-row [nzGutter]="[24, 24]">
+      <div nz-col nzXs="24" nzMd="12" nzXl="7">
+        <nz-descriptions nzBordered nzSize="small" [nzColumn]="1">
+          <nz-descriptions-item [nzTitle]="'year_of_production' | translate">
+            {{ car.yearOfProduction }}
+          </nz-descriptions-item>
+          <nz-descriptions-item [nzTitle]="'mileage' | translate">
+            {{ car.mileage | number: '1.0-0' : 'pl' }} km
+          </nz-descriptions-item>
+          <nz-descriptions-item [nzTitle]="'fuel_type' | translate">
+            {{ car.fuelType | lowercase | translate }}
+          </nz-descriptions-item>
+          <nz-descriptions-item [nzTitle]="'power' | translate">
+            {{ car.power }} KM
+          </nz-descriptions-item>
+          <nz-descriptions-item [nzTitle]="'capacity' | translate">
+            {{ car.capacity }} cm³
+          </nz-descriptions-item>
+          <nz-descriptions-item [nzTitle]="'gearbox' | translate">
+            {{ car.gearboxType | lowercase | translate }}
+          </nz-descriptions-item>
+          <nz-descriptions-item [nzTitle]="'body_type' | translate">
+            {{ car.bodyType | lowercase | translate }}
+          </nz-descriptions-item>
+          <nz-descriptions-item [nzTitle]="'door_count' | translate">
+            {{ car.doorCount }}
+          </nz-descriptions-item>
+        </nz-descriptions>
       </div>
 
       @if (car.description) {
-        <div class="car-view__description">
-          <span class="info-row__label">{{ 'description' | translate }}</span>
-          <p class="car-view__description-text">{{ car.description }}</p>
+        <div nz-col nzXs="24" nzMd="12" nzXl="6">
+          <nz-card nzSize="small" [nzTitle]="'description' | translate">
+            <p nz-paragraph>{{ car.description }}</p>
+          </nz-card>
         </div>
       }
 
-      <div class="car-view__gallery">
-        <app-image-carousel
-          [fileList]="carouselFiles()"
-          [coverUid]="coverUid()"
-          (imageClick)="openGalleryModal()"
-        />
+      <div nz-col nzXs="24" [nzXl]="car.description ? 11 : 17">
+        <app-image-carousel [height]="360" [fileList]="carouselFiles()" [coverUid]="coverUid()" />
       </div>
     </div>
   }
 </app-page-wrapper>
-
-<ng-template #galleryTpl>
-  <div style="position: absolute; inset: 0">
-    <app-image-carousel [fileList]="carouselFiles()" [coverUid]="coverUid()" [zoomable]="false" />
-  </div>
-</ng-template>

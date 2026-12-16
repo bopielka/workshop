@@ -1,17 +1,10 @@
 import { inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query-experimental';
 import { CarHttpClient } from './car-http-client';
 import { CarDto } from '@/app/domain/dto/CarDto';
 
 export const CAR_QUERY_KEY = 'cars';
-
-export const injectCarsQuery = () => {
-  const api = inject(CarHttpClient);
-  return injectQuery(() => ({
-    queryKey: [CAR_QUERY_KEY],
-    queryFn: () => api.getCars(),
-  }));
-};
 
 export const injectCarsPageQuery = (
   page: () => number,
@@ -43,6 +36,9 @@ export const injectCarQuery = (id: () => number) => {
     queryKey: [CAR_QUERY_KEY, id()],
     queryFn: () => api.getCarById(id()),
     enabled: !!id(),
+    // a missing car (or a draft for non-managers) will not appear on retry
+    retry: (failureCount: number, error: Error) =>
+      !(error instanceof HttpErrorResponse && error.status === 404) && failureCount < 3,
   }));
 };
 

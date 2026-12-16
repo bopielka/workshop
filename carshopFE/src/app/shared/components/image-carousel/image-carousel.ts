@@ -2,31 +2,49 @@ import {
   Component,
   effect,
   EventEmitter,
+  inject,
   input,
   OnDestroy,
   Output,
   signal,
   ViewChild,
 } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { NzUploadFile } from 'ng-zorro-antd/upload';
 import { NzCarouselComponent, NzCarouselModule } from 'ng-zorro-antd/carousel';
+import { NzFlexDirective } from 'ng-zorro-antd/flex';
+import { NzButtonComponent } from 'ng-zorro-antd/button';
+import { NzIconDirective } from 'ng-zorro-antd/icon';
+import { NzTypographyComponent } from 'ng-zorro-antd/typography';
+import { NzEmptyComponent } from 'ng-zorro-antd/empty';
+import { NzImageService } from 'ng-zorro-antd/image';
 
 @Component({
   selector: 'app-image-carousel',
-  imports: [NzCarouselModule],
+  imports: [
+    NzCarouselModule,
+    NzFlexDirective,
+    NzButtonComponent,
+    NzIconDirective,
+    NzTypographyComponent,
+    NzEmptyComponent,
+    TranslatePipe,
+  ],
+  providers: [NzImageService],
   templateUrl: './image-carousel.html',
-  styleUrl: './image-carousel.scss',
 })
 export class ImageCarouselComponent implements OnDestroy {
   fileList = input<NzUploadFile[]>([]);
   coverUid = input<string | null>(null);
   zoomable = input<boolean>(true);
+  height = input<number>(400);
 
   @Output() removeFile = new EventEmitter<string>();
   @Output() setCover = new EventEmitter<string>();
-  @Output() imageClick = new EventEmitter<void>();
 
   @ViewChild(NzCarouselComponent) private nzCarousel!: NzCarouselComponent;
+
+  private imageService = inject(NzImageService);
 
   protected previewUrls = new Map<string, string>();
   protected activeIndex = signal(0);
@@ -91,6 +109,15 @@ export class ImageCarouselComponent implements OnDestroy {
     if (file) this.setCover.emit(file.uid);
   }
 
+  preview(index = this.currentIndex): void {
+    const images = this.fileList().map((file) => ({
+      src: this.previewUrls.get(file.uid) ?? '',
+      alt: file.name,
+    }));
+    if (!images.length) return;
+    this.imageService.preview(images).switchTo(index);
+  }
+
   protected prev(): void {
     const len = this.fileList().length;
     this.activeIndex.set((this.activeIndex() - 1 + len) % len);
@@ -101,14 +128,5 @@ export class ImageCarouselComponent implements OnDestroy {
     const len = this.fileList().length;
     this.activeIndex.set((this.activeIndex() + 1) % len);
     this.nzCarousel?.next();
-  }
-
-  protected goTo(index: number): void {
-    this.activeIndex.set(index);
-    this.nzCarousel?.goTo(index);
-  }
-
-  protected onAfterChange(index: number): void {
-    this.activeIndex.set(index);
   }
 }

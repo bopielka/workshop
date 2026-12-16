@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import polishTranslation from '@/app/shared/i18n/pl.json';
 import englishTranslation from '@/app/shared/i18n/en.json';
@@ -13,15 +13,24 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
+import { NzContentComponent, NzLayoutComponent } from 'ng-zorro-antd/layout';
+import { en_US, NzI18nService, pl_PL } from 'ng-zorro-antd/i18n';
 
 @Component({
   selector: 'app-root',
-  imports: [NavbarComponent, FooterComponent, RouterOutlet, NzSpinComponent],
+  imports: [
+    NavbarComponent,
+    FooterComponent,
+    RouterOutlet,
+    NzSpinComponent,
+    NzLayoutComponent,
+    NzContentComponent,
+  ],
   templateUrl: './app.html',
-  styleUrl: './app.css',
 })
 export class App {
   protected loading = signal(false);
+  private nzI18n = inject(NzI18nService);
 
   constructor(
     private translate: TranslateService,
@@ -31,6 +40,10 @@ export class App {
     this.translate.setTranslation('pl', polishTranslation);
     this.translate.setTranslation('en', englishTranslation);
     this.translate.setFallbackLang('pl');
+    // keep ng-zorro's built-in texts (pagination, empty states, confirm buttons) in the UI language
+    this.translate.onLangChange.subscribe(({ lang }) =>
+      this.nzI18n.setLocale(lang === 'en' ? en_US : pl_PL),
+    );
     this.translate.use('pl');
 
     router.events.subscribe((event) => {

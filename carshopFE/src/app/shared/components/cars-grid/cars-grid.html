@@ -1,7 +1,9 @@
-<div class="list-layout">
-  <div class="top-bar">
-    <app-search-bar (searchChange)="searchChange.emit($event)" />
-    <div class="pagination-wrapper">
+<nz-flex nzVertical nzGap="middle">
+  <div nz-row nzJustify="space-between" nzAlign="middle" [nzGutter]="[16, 16]">
+    <div nz-col nzXs="24" nzMd="12" nzXl="8">
+      <app-search-bar (searchChange)="searchChange.emit($event)" />
+    </div>
+    <div nz-col>
       <nz-pagination
         [nzPageIndex]="currentPage()"
         [nzTotal]="totalRecordCount()"
@@ -13,24 +15,26 @@
   </div>
 
   @if (isLoading()) {
-    <div class="loading-center">
-      <nz-spin nzSize="large" />
-    </div>
+    <nz-flex nzJustify="center">
+      <nz-spin nzSimple nzSize="large" />
+    </nz-flex>
   } @else {
-    <div class="cars-grid">
+    <div nz-row nzJustify="center" [nzGutter]="[16, 16]">
       @for (car of cars(); track car.id) {
-        <div class="car-item">
-          <app-car-card-component [car]="car" />
-          @if (cardActionsTpl()) {
-            <div class="car-item__actions">
-              <ng-container
-                [ngTemplateOutlet]="cardActionsTpl()!"
-                [ngTemplateOutletContext]="{ $implicit: car }"
-              />
-            </div>
-          }
+        <div nz-col nzXs="24" nzSm="12" nzLg="8" nzXl="6">
+          <nz-flex nzVertical nzGap="small">
+            <app-car-card-component [car]="car" />
+            @if (cardActionsTpl(); as actionsTpl) {
+              <nz-flex nzJustify="center" nzGap="small">
+                <ng-container
+                  [ngTemplateOutlet]="actionsTpl"
+                  [ngTemplateOutletContext]="{ $implicit: car }"
+                />
+              </nz-flex>
+            }
+          </nz-flex>
         </div>
       }
     </div>
   }
-</div>
+</nz-flex>

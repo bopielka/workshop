@@ -1,62 +1,70 @@
 <ng-template #msgTpl>
-  <span>{{ msg.msgText() }}</span>
-  <button class="msg-close-btn" (click)="msg.dismiss()">✕</button>
+  {{ msg.msgText() }}
+  <button nz-button nzType="text" nzSize="small" (click)="msg.dismiss()">
+    <nz-icon nzType="close" />
+  </button>
 </ng-template>
 
 @if (carQuery.isLoading()) {
-  <div class="loading-center">
-    <nz-spin nzSize="large" />
-  </div>
+  <nz-flex nzJustify="center">
+    <nz-spin nzSimple nzSize="large" />
+  </nz-flex>
 } @else {
-  <form nz-form nzLayout="vertical" [formGroup]="carDetailsForm">
-    <app-car-form-fields [(fileList)]="fileList" [(coverUid)]="coverUid" />
-  </form>
+  <nz-flex nzVertical nzGap="middle">
+    <form nz-form nzLayout="vertical" [formGroup]="carDetailsForm">
+      <app-car-form-fields
+        [form]="carDetailsForm"
+        [(fileList)]="fileList"
+        [(coverUid)]="coverUid"
+      />
+    </form>
 
-  <div class="edit-form-actions">
-    <button type="button" nz-button nzShape="round" nzSize="large" (click)="close()">
-      <nz-icon nzType="rollback" nzTheme="outline" />
-      {{ 'cancel' | translate }}
-    </button>
-    @if (authService.hasRole(Role.MANAGE_CARS)) {
-      @if (carDetailsForm.getRawValue().isDraft) {
-        <button
-          type="button"
-          nz-button
-          nzType="primary"
-          nzShape="round"
-          nzSize="large"
-          [disabled]="!isFormValid || updateMutation.isPending()"
-          (click)="toggleDraft()"
-        >
-          <nz-icon nzType="check-circle" nzTheme="outline" />
-          {{ 'activate_listing' | translate }}
-        </button>
-      } @else {
-        <button
-          type="button"
-          nz-button
-          nzDanger
-          nzShape="round"
-          nzSize="large"
-          [disabled]="!isFormValid || updateMutation.isPending()"
-          (click)="toggleDraft()"
-        >
-          <nz-icon nzType="stop" nzTheme="outline" />
-          {{ 'deactivate_listing' | translate }}
-        </button>
+    <nz-flex nzJustify="flex-end" nzGap="middle" nzWrap="wrap">
+      <button type="button" nz-button nzShape="round" nzSize="large" (click)="close()">
+        <nz-icon nzType="rollback" nzTheme="outline" />
+        {{ 'cancel' | translate }}
+      </button>
+      @if (authService.hasRole(Role.MANAGE_CARS)) {
+        @if (carDetailsForm.getRawValue().isDraft) {
+          <button
+            type="button"
+            nz-button
+            nzType="primary"
+            nzShape="round"
+            nzSize="large"
+            [disabled]="!isFormValid || updateMutation.isPending()"
+            (click)="toggleDraft()"
+          >
+            <nz-icon nzType="check-circle" nzTheme="outline" />
+            {{ 'activate_listing' | translate }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            nz-button
+            nzDanger
+            nzShape="round"
+            nzSize="large"
+            [disabled]="!isFormValid || updateMutation.isPending()"
+            (click)="toggleDraft()"
+          >
+            <nz-icon nzType="stop" nzTheme="outline" />
+            {{ 'deactivate_listing' | translate }}
+          </button>
+        }
       }
-    }
-    <button
-      type="button"
-      nz-button
-      nzShape="round"
-      nzSize="large"
-      class="save-btn"
-      (click)="submitForm()"
-      [disabled]="!isFormValid || updateMutation.isPending()"
-    >
-      <nz-icon nzType="save" nzTheme="outline" />
-      {{ 'save' | translate }}
-    </button>
-  </div>
+      <button
+        type="button"
+        nz-button
+        nzType="primary"
+        nzShape="round"
+        nzSize="large"
+        (click)="submitForm()"
+        [disabled]="!isFormValid || updateMutation.isPending()"
+      >
+        <nz-icon nzType="save" nzTheme="outline" />
+        {{ 'save' | translate }}
+      </button>
+    </nz-flex>
+  </nz-flex>
 }

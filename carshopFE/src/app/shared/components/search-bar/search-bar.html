@@ -1,8 +1,9 @@
-<div class="search-bar">
-  <nz-icon nzType="search" nzTheme="outline" class="search-icon" />
+<nz-input-wrapper>
+  <nz-icon nzInputPrefix nzType="search" nzTheme="outline" />
   <input
-    class="search-input"
+    nz-input
+    nzSize="large"
     [placeholder]="placeholder() || translateService.instant('search_placeholder')"
     (input)="onInput($any($event.target).value)"
   />
-</div>
+</nz-input-wrapper>

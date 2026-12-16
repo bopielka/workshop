@@ -31,7 +31,6 @@ services:
       - DB_PORT=${DB_PORT}
       - POSTGRES_DB=${POSTGRES_DB}
       - SERVER_PORT=${SERVER_PORT}
-      - JPA_DATABASE_PLATFORM=${JPA_DATABASE_PLATFORM}
       - JPA_HIBERNATE_DDL_AUTO=${JPA_HIBERNATE_DDL_AUTO}
       - APP_SCHEMA=${APP_SCHEMA}
       - FLYWAY_ENABLED=${FLYWAY_ENABLED}
@@ -40,8 +39,10 @@ services:
       - FLYWAY_VALIDATE_ON_MIGRATE=${FLYWAY_VALIDATE_ON_MIGRATE}
       - FLYWAY_BASELINE_ON_MIGRATE=${FLYWAY_BASELINE_ON_MIGRATE}
       - FLYWAY_CLEAN_DISABLED=${FLYWAY_CLEAN_DISABLED}
-    ports:
-      - "8080:8080"
+      - KC_REALM_ID=${KC_REALM_ID}
+    # reachable only through nginx (/api) – the host port 8080 is used by a locally started backend
+    expose:
+      - "8080"
     depends_on:
       carshop-db:
         condition: service_healthy
@@ -79,8 +80,8 @@ services:
       KC_HOSTNAME_STRICT: ${KC_HOSTNAME_STRICT}
       KC_HOSTNAME_URL: ${KC_HOSTNAME_URL}
       #      ADMIN
-      KEYCLOAK_ADMIN: ${KC_ADMIN}
-      KEYCLOAK_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
       #      REALM
       KC_REALM_ID: ${KC_REALM_ID}
       KC_REALM_NAME: ${KC_REALM_NAME}
@@ -107,8 +108,6 @@ services:
     entrypoint: [ "/bin/sh", "/opt/keycloak/start-kc.sh" ]
 volumes:
   pg_data:
-  pgadmin_data:
-  keycloak_import:
 
 networks:
   carshopdatabasenet:

@@ -1,0 +1,34 @@
+import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { CarDto } from '@/app/domain/dto/CarDto';
+import { FuelType } from '@/app/domain/types/FuelType';
+import { GearboxType } from '@/app/domain/types/GearboxType';
+import { BodyType } from '@/app/domain/types/BodyType';
+
+type CarFormValue = Omit<CarDto, 'images'>;
+
+/** The car form used by "add car" and "edit car" and rendered by CarFormFieldsComponent. */
+export type CarForm = FormGroup<{
+  [K in keyof CarFormValue]: FormControl<CarFormValue[K] | null>;
+}>;
+
+export const createCarForm = (fb: FormBuilder): CarForm =>
+  fb.group({
+    id: fb.control<number | null>(null),
+    make: fb.control<string | null>(null, Validators.required),
+    model: fb.control<string | null>(null, Validators.required),
+    yearOfProduction: fb.control<number | null>(null, [Validators.required, Validators.min(1886)]),
+    mileage: fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+    fuelType: fb.control<FuelType | null>(null, Validators.required),
+    power: fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
+    capacity: fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
+    doorCount: fb.control<number | null>(null, [
+      Validators.required,
+      Validators.min(1),
+      Validators.max(9),
+    ]),
+    bodyType: fb.control<BodyType | null>(null, Validators.required),
+    gearboxType: fb.control<GearboxType | null>(null, Validators.required),
+    description: fb.control<string | null>(null, Validators.required),
+    price: fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+    isDraft: fb.control<boolean | null>(false),
+  });

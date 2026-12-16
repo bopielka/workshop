@@ -7,6 +7,8 @@ import { PageWrapperComponent } from '@/app/layout/page-wrapper/page-wrapper';
 import { CarCardDto } from '@/app/domain/dto/CarCardDto';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
+import { NzFlexDirective } from 'ng-zorro-antd/flex';
+import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
 
 @Component({
   selector: 'app-home-component',
@@ -18,9 +20,11 @@ import { NzIconDirective } from 'ng-zorro-antd/icon';
     RouterLink,
     NzButtonComponent,
     NzIconDirective,
+    NzFlexDirective,
+    NzRowDirective,
+    NzColDirective,
   ],
   templateUrl: './home-component.html',
-  styleUrls: ['./home-component.scss'],
 })
 export class HomeComponent {
   protected cars: CarCardDto[] = inject(ActivatedRoute).snapshot.data['cars'];

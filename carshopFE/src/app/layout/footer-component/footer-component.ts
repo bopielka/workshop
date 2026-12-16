@@ -1,15 +1,12 @@
 import { Component } from '@angular/core';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
+import { NzFooterComponent } from 'ng-zorro-antd/layout';
+import { NzFlexDirective } from 'ng-zorro-antd/flex';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-footer-component',
-  imports: [NzIconDirective, TranslatePipe],
+  imports: [NzFooterComponent, NzFlexDirective, NzIconDirective, TranslatePipe],
   templateUrl: './footer-component.html',
-  styleUrls: ['./footer-component.scss'],
 })
-export class FooterComponent {
-  openLinkedInInNewWindow() {
-    window.open('https://www.linkedin.com/in/bopielka/');
-  }
-}
+export class FooterComponent {}

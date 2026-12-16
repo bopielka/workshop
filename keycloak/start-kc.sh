@@ -19,6 +19,8 @@ if [ -n "${KC_POST_LOGOUT_URIS_JSON:-}" ]; then
 else
   PLU_STR="${KC_POST_LOGOUT_URIS}"
 fi
+# Keycloak separates multiple post logout redirect URIs with "##"
+PLU_STR=$(printf '%s' "${PLU_STR}" | sed -e 's/^ *//; s/ *$//' -e 's/  */##/g')
 
 esc() { printf '%s' "$1" | sed -e 's/[\/&]/\\&/g'; }
 

@@ -35,7 +35,7 @@
   "door_count": "Liczba drzwi",
   "automatic": "Automatyczna",
   "manual": "Manualna",
-  "gearbox": "Skrynia biegów",
+  "gearbox": "Skrzynia biegów",
   "body_type": "Typ nadwozia",
   "coupe": "Coupe",
   "cabriolet": "Kabriolet",
@@ -51,6 +51,8 @@
   "price": "Cena",
   "currency": "zł",
   "photos": "Zdjęcia",
+  "no_photos": "Brak zdjęć",
+  "photo_too_large": "Zdjęcie {{name}} jest większe niż 10 MB",
   "save": "Zapisz",
   "save_draft": "Zapisz wersję roboczą",
   "delete_photo": "Usuń zdjęcie",
@@ -61,5 +63,5 @@
   "activate_listing": "Aktywuj ogłoszenie",
   "deactivate_listing": "Dezaktywuj ogłoszenie",
   "draft": "Wersja robocza",
-  "created_by": "Stworzone przez HexDev"
+  "created_by": "Stworzone przez Bartłomieja Opiełkę"
 }

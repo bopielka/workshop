@@ -1,10 +1,5 @@
-import { Component, inject, model, OnInit } from '@angular/core';
-import {
-  ControlContainer,
-  FormGroup,
-  FormGroupDirective,
-  ReactiveFormsModule,
-} from '@angular/forms';
+import { Component, inject, input, model, OnInit } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NzUploadComponent, NzUploadFile } from 'ng-zorro-antd/upload';
 import {
@@ -16,14 +11,19 @@ import { NzInputDirective, NzInputWrapperComponent } from 'ng-zorro-antd/input';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzOptionComponent, NzSelectComponent } from 'ng-zorro-antd/select';
 import { NzAutocompleteModule } from 'ng-zorro-antd/auto-complete';
-import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
+import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
+import { NzFlexDirective } from 'ng-zorro-antd/flex';
 import { ImageCarouselComponent } from '@/app/shared/components/image-carousel/image-carousel';
 import { fuelTypes } from '@/app/domain/types/FuelType';
 import { gearboxTypes } from '@/app/domain/types/GearboxType';
 import { BodyType, bodyTypes } from '@/app/domain/types/BodyType';
-import { getBase64 } from '@/app/shared/utils/file-utils';
 import { CAR_MAKES, CAR_MODELS } from '@/app/domain/data/car-models';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { CarForm } from './car-form';
+
+/** Keep in sync with spring.servlet.multipart.max-file-size in the backend. */
+const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024;
 
 @Component({
   selector: 'app-car-form-fields',
@@ -39,54 +39,52 @@ import { CAR_MAKES, CAR_MODELS } from '@/app/domain/data/car-models';
     NzSelectComponent,
     NzOptionComponent,
     NzAutocompleteModule,
-    NzModalModule,
     NzButtonComponent,
+    NzRowDirective,
+    NzColDirective,
+    NzFlexDirective,
     TranslatePipe,
     ImageCarouselComponent,
   ],
   templateUrl: './car-form-fields.html',
-  styleUrl: './car-form-fields.scss',
-  viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
 })
 export class CarFormFieldsComponent implements OnInit {
+  form = input.required<CarForm>();
   fileList = model.required<NzUploadFile[]>();
   coverUid = model<string | null>(null);
 
   protected fuelTypes = fuelTypes;
   protected gearboxTypes = gearboxTypes;
-  protected previewImage: string | undefined = '';
-  protected previewVisible = false;
 
-  protected modelSuggestions: string[] = [];
   protected makeSuggestions: string[] = [];
+  protected modelSuggestions: string[] = [];
   private availableModelsForMake: string[] = [];
 
-  private cc = inject(ControlContainer);
+  private message = inject(NzMessageService);
 
   constructor(protected translateService: TranslateService) {}
 
   ngOnInit(): void {
-    const fg = this.cc.control as FormGroup;
-    fg.get('model')!.valueChanges.subscribe((value: string | null) => {
+    this.form().controls.make.valueChanges.subscribe((value) => {
       this.updateAvailableModels(value ?? '');
     });
   }
 
-  private updateAvailableModels(brand: string): void {
-    this.availableModelsForMake = CAR_MODELS[brand.toLowerCase().trim()] ?? [];
-    this.makeSuggestions = [...this.availableModelsForMake];
-  }
-
-  protected onModelInput(value: string): void {
-    const v = value.toLowerCase();
-    this.modelSuggestions = v ? CAR_MAKES.filter((m) => m.toLowerCase().includes(v)) : [];
-    this.updateAvailableModels(value);
+  private updateAvailableModels(make: string): void {
+    this.availableModelsForMake = CAR_MODELS[make.toLowerCase().trim()] ?? [];
+    this.modelSuggestions = [...this.availableModelsForMake];
   }
 
   protected onMakeInput(value: string): void {
+    const v = value.toLowerCase();
+    this.makeSuggestions = v ? CAR_MAKES.filter((m) => m.toLowerCase().includes(v)) : [];
+    this.updateAvailableModels(value);
+  }
+
+  protected onModelInput(value: string): void {
     if (!this.availableModelsForMake.length) return;
     const v = value.toLowerCase();
-    this.makeSuggestions = v
+    this.modelSuggestions = v
       ? this.availableModelsForMake.filter((m) => m.toLowerCase().includes(v))
       : [...this.availableModelsForMake];
   }
@@ -99,6 +97,10 @@ export class CarFormFieldsComponent implements OnInit {
 
   beforeUpload = (file: NzUploadFile): boolean => {
     const rawFile = file as unknown as File;
+    if (rawFile.size > MAX_PHOTO_SIZE_BYTES) {
+      this.message.error(this.translateService.instant('photo_too_large', { name: rawFile.name }));
+      return false;
+    }
     this.fileList.update((list) => [
       ...list,
       {
@@ -122,12 +124,4 @@ export class CarFormFieldsComponent implements OnInit {
   onSetCover(uid: string): void {
     this.coverUid.set(uid);
   }
-
-  handlePreview = async (file: NzUploadFile): Promise<void> => {
-    if (!file.url && !file['preview']) {
-      file['preview'] = await getBase64(file.originFileObj!);
-    }
-    this.previewImage = file.url || file['preview'];
-    this.previewVisible = true;
-  };
 }

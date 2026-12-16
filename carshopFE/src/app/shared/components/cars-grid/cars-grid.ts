@@ -2,6 +2,8 @@ import { Component, input, output, TemplateRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { NzPaginationComponent } from 'ng-zorro-antd/pagination';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
+import { NzFlexDirective } from 'ng-zorro-antd/flex';
+import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
 import { CarCardComponent } from '@/app/shared/components/car-card-component/car-card-component';
 import { SearchBarComponent } from '@/app/shared/components/search-bar/search-bar';
 import { CarCardDto } from '@/app/domain/dto/CarCardDto';
@@ -12,11 +14,13 @@ import { CarCardDto } from '@/app/domain/dto/CarCardDto';
     NgTemplateOutlet,
     NzPaginationComponent,
     NzSpinComponent,
+    NzFlexDirective,
+    NzRowDirective,
+    NzColDirective,
     CarCardComponent,
     SearchBarComponent,
   ],
   templateUrl: './cars-grid.html',
-  styleUrl: './cars-grid.scss',
 })
 export class CarsGridComponent {
   cars = input.required<CarCardDto[]>();

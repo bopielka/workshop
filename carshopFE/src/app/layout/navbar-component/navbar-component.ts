@@ -1,14 +1,15 @@
-import { Component, inject } from '@angular/core';
-import { NzMenuDirective, NzMenuItemComponent } from 'ng-zorro-antd/menu';
+import { Component, inject, signal } from '@angular/core';
+import { NzMenuDirective, NzMenuDividerDirective, NzMenuItemComponent } from 'ng-zorro-antd/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { NgOptimizedImage } from '@angular/common';
 import { noop } from 'rxjs';
-import { NzHeaderComponent, NzLayoutComponent } from 'ng-zorro-antd/layout';
-import { NzSpaceComponent, NzSpaceItemDirective } from 'ng-zorro-antd/space';
+import { NzHeaderComponent } from 'ng-zorro-antd/layout';
 import { NzFlexDirective } from 'ng-zorro-antd/flex';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
+import { NzButtonComponent } from 'ng-zorro-antd/button';
+import { NzDrawerComponent, NzDrawerContentDirective } from 'ng-zorro-antd/drawer';
 import { AuthService } from '@/app/shared/services/auth.service';
 import { Role } from '@/app/domain/enums/Role';
 
@@ -17,29 +18,25 @@ import { Role } from '@/app/domain/enums/Role';
   imports: [
     NzMenuDirective,
     NzMenuItemComponent,
+    NzMenuDividerDirective,
     TranslatePipe,
     RouterLink,
     NgOptimizedImage,
-    NzLayoutComponent,
     NzHeaderComponent,
-    NzSpaceComponent,
     NzFlexDirective,
-    NzSpaceItemDirective,
     NzIconDirective,
     NzTooltipDirective,
+    NzButtonComponent,
+    NzDrawerComponent,
+    NzDrawerContentDirective,
   ],
   templateUrl: './navbar-component.html',
-  styleUrls: ['./navbar-component.scss'],
 })
 export class NavbarComponent {
-  protected menuOpen = false;
+  protected menuOpen = signal(false);
 
   protected authService = inject(AuthService);
-
-  constructor(
-    private router: Router,
-    protected translate: TranslateService,
-  ) {}
+  protected translate = inject(TranslateService);
 
   protected get otherLang(): string {
     return this.translate.currentLang === 'pl' ? 'English' : 'Polski';
@@ -51,14 +48,6 @@ export class NavbarComponent {
 
   protected toggleLang(): void {
     this.translate.use(this.translate.currentLang === 'pl' ? 'en' : 'pl');
-  }
-
-  navigateToHomePage(): void {
-    this.router.navigate(['/']).then(noop);
-  }
-
-  protected isSelected(url: string) {
-    return this.router.url === url || this.router.url.startsWith(url + '?');
   }
 
   protected isManager(): boolean {

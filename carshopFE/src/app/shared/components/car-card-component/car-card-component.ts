@@ -1,22 +1,38 @@
 import { Component, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
-import { CarCardDto } from '@/app/domain/dto/CarCardDto';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { NzCardComponent } from 'ng-zorro-antd/card';
+import { NzRibbonComponent } from 'ng-zorro-antd/badge';
+import { NzFlexDirective } from 'ng-zorro-antd/flex';
+import { NzTypographyComponent } from 'ng-zorro-antd/typography';
+import { NzEmptyComponent } from 'ng-zorro-antd/empty';
+import { carImageUrl } from '@/app/api/car/car-http-client';
+import { CarCardDto } from '@/app/domain/dto/CarCardDto';
 
 @Component({
   selector: 'app-car-card-component',
-  imports: [CurrencyPipe, DecimalPipe, TranslatePipe],
+  imports: [
+    CurrencyPipe,
+    DecimalPipe,
+    NgTemplateOutlet,
+    TranslatePipe,
+    NzCardComponent,
+    NzRibbonComponent,
+    NzFlexDirective,
+    NzTypographyComponent,
+    NzEmptyComponent,
+  ],
   templateUrl: './car-card-component.html',
-  styleUrls: ['./car-card-component.css'],
 })
 export class CarCardComponent {
   car = input.required<CarCardDto>();
 
   private router = inject(Router);
 
-  get imageUrl(): string {
-    return `/api/cars/images/${this.car().mainImage.id}`;
+  get imageUrl(): string | null {
+    const image = this.car().mainImage;
+    return image ? carImageUrl(image.id) : null;
   }
 
   navigate(): void {

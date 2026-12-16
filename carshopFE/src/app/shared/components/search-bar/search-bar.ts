@@ -3,13 +3,17 @@ import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { Subject } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
+import {
+  NzInputDirective,
+  NzInputPrefixDirective,
+  NzInputWrapperComponent,
+} from 'ng-zorro-antd/input';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-search-bar',
-  imports: [NzIconDirective],
+  imports: [NzIconDirective, NzInputWrapperComponent, NzInputDirective, NzInputPrefixDirective],
   templateUrl: './search-bar.html',
-  styleUrl: './search-bar.scss',
 })
 export class SearchBarComponent {
   placeholder = input<string>('');

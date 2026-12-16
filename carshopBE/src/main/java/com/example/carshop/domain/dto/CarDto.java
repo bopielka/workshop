@@ -8,20 +8,47 @@ import com.example.carshop.domain.enums.FuelType;
 import com.example.carshop.domain.enums.GearboxType;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+
 public class CarDto {
 
   private Long id;
+  @NotBlank
   private String model;
+  @NotBlank
   private String make;
+  @NotNull
+  @Min(1886)
   private Integer yearOfProduction;
+  @NotNull
+  @PositiveOrZero
   private Integer mileage;
+  @NotNull
   private FuelType fuelType;
+  @NotNull
+  @Positive
   private Integer power;
+  /** Engine capacity in cm³. */
+  @NotNull
+  @Positive
   private Integer capacity;
+  @NotNull
+  @Min(1)
+  @Max(9)
   private Integer doorCount;
+  @NotNull
   private GearboxType gearboxType;
+  @NotNull
   private BodyType bodyType;
+  @NotBlank
   private String description;
+  @NotNull
+  @PositiveOrZero
   private BigDecimal price;
   private boolean isDraft;
   private List<CarImageDto> images;
@@ -89,41 +116,6 @@ public class CarDto {
     return capacity;
   }
 
-  @Override
-  public boolean equals(Object o) {
-    if (o == null || getClass() != o.getClass())
-      return false;
-
-    CarDto carDto = (CarDto) o;
-    return isDraft == carDto.isDraft && id.equals(carDto.id) && model.equals(carDto.model)
-        && make.equals(carDto.make) && yearOfProduction.equals(carDto.yearOfProduction)
-        && mileage.equals(carDto.mileage) && fuelType == carDto.fuelType
-        && power.equals(carDto.power) && capacity.equals(carDto.capacity)
-        && doorCount.equals(carDto.doorCount) && gearboxType == carDto.gearboxType
-        && bodyType == carDto.bodyType && description.equals(carDto.description)
-        && price.equals(carDto.price) && images.equals(carDto.images);
-  }
-
-  @Override
-  public int hashCode() {
-    int result = id.hashCode();
-    result = 31 * result + model.hashCode();
-    result = 31 * result + make.hashCode();
-    result = 31 * result + yearOfProduction.hashCode();
-    result = 31 * result + mileage.hashCode();
-    result = 31 * result + fuelType.hashCode();
-    result = 31 * result + power.hashCode();
-    result = 31 * result + capacity.hashCode();
-    result = 31 * result + doorCount.hashCode();
-    result = 31 * result + gearboxType.hashCode();
-    result = 31 * result + bodyType.hashCode();
-    result = 31 * result + description.hashCode();
-    result = 31 * result + price.hashCode();
-    result = 31 * result + Boolean.hashCode(isDraft);
-    result = 31 * result + images.hashCode();
-    return result;
-  }
-
   public void setCapacity(Integer capacity) {
     this.capacity = capacity;
   }
@@ -177,6 +169,7 @@ public class CarDto {
     this.isDraft = isDraft;
   }
 
+  @JsonProperty("images")
   public List<CarImageDto> getImages() {
     return images;
   }

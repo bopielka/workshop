@@ -1,8 +1,91 @@
-@import "../node_modules/ng-zorro-antd/ng-zorro-antd.less";
+// Cascade layer order for the whole app. ng-zorro sits below Tailwind's utilities, so a utility class
+// put on a ng-zorro component (e.g. `hidden`, `text-*`) wins without !important.
+@layer theme, base, ng-zorro, components, utilities;
 
-/* Define Less tokens FIRST (must be actual colors) */
-@root-entry-name: default;
-@primary-color: #1E4969;
-@layout-header-background: #121B22;
-@form-vertical-label-padding: 0 0 0;
-@font-family: 'Noto Sans', sans-serif;
+// Brand palette – single source of truth. Exposed as CSS variables (--primary-1, ...) for
+// Tailwind arbitrary values and used below to theme ng-zorro through its Less variables.
+@palette: {
+  @primary-1: #fafaf8;
+  @primary-2: #f4f4f0;
+  @primary-3: #ebebdf;
+  @primary-4: #e3e3d7;
+  @primary-5: #cecec0;
+  @primary-6: #b5b5a6;
+  @primary-7: #94948a;
+  @primary-8: #707068;
+  @primary-9: #4c4c44;
+  @secondary-1: #eef0f2;
+  @secondary-2: #d4d9de;
+  @secondary-3: #aebac4;
+  @secondary-4: #8698a6;
+  @secondary-5: #5e7588;
+  @secondary-6: #3d5769;
+  @secondary-7: #26404f;
+  @secondary-8: #1a2b36;
+  @secondary-9: #121b22;
+  @success-1: #f0fbf0;
+  @success-2: #d4f0d5;
+  @success-3: #a8dda9;
+  @success-4: #74c476;
+  @success-5: #4caf50;
+  @success-6: #388e3c;
+  @success-7: #2a6e2d;
+  @success-8: #1b4d1e;
+  @success-9: #0f2d11;
+  @error-1: #fff0f0;
+  @error-2: #fcdada;
+  @error-3: #f7aeae;
+  @error-4: #f07070;
+  @error-5: #d43030;
+  @error-6: #b01818;
+  @error-7: #930002;
+  @error-8: #720001;
+  @error-9: #581816;
+  @warning-1: #fffbf0;
+  @warning-2: #fff3d0;
+  @warning-3: #ffe49a;
+  @warning-4: #ffd060;
+  @warning-5: #ffb520;
+  @warning-6: #e89000;
+  @warning-7: #c47000;
+  @warning-8: #9c5400;
+  @warning-9: #6e3a00;
+};
+
+:root {
+  each(@palette, {
+    @name: replace(@key, '^@', '');
+    --@{name}: @value;
+  });
+}
+
+// ng-zorro + its theme. The variable overrides must be in the same block as the import
+// (Less scoping); they must be real colors, not CSS variables.
+@layer ng-zorro {
+  @import '../node_modules/ng-zorro-antd/ng-zorro-antd.less';
+
+  @root-entry-name: default;
+  @font-family: 'Noto Sans', sans-serif;
+  @primary-color: #1e4969;
+  @component-background: @palette[@primary-1];
+  @border-radius-base: 16px;
+  @border-color-base: @palette[@primary-5];
+  @border-color-split: @palette[@primary-4];
+
+  @layout-body-background: @palette[@primary-4];
+  @layout-header-background: @palette[@secondary-9];
+  @layout-header-padding: 0 16px 0 24px;
+  @layout-footer-background: @palette[@secondary-9];
+  @layout-footer-padding: 12px 32px;
+
+  @menu-item-font-size: 16px;
+  @menu-dark-color: @palette[@primary-2];
+  @drawer-bg: @layout-header-background;
+  @drawer-body-padding: 0;
+
+  @typography-title-margin-bottom: 0;
+
+  @form-vertical-label-padding: 0;
+  @form-item-margin-bottom: 8px;
+  @descriptions-bg: @palette[@primary-2];
+}

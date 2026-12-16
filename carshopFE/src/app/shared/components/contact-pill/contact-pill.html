@@ -1,8 +1,7 @@
-<div class="contact-pill">
-  <span class="contact-pill__heading">
-    <nz-icon nzType="phone" nzTheme="outline" />
-    {{ 'contact' | translate }}
-  </span>
-  <span class="contact-pill__name">{{ 'owner_name' | translate }}</span>
-  <span>{{ 'phone' | translate }}</span>
-</div>
+<nz-card nzSize="small">
+  <nz-flex nzVertical nzAlign="center">
+    <strong nz-typography><nz-icon nzType="phone" /> {{ 'contact' | translate }}</strong>
+    <span nz-typography>{{ 'owner_name' | translate }}</span>
+    <span nz-typography nzType="secondary">{{ 'phone' | translate }}</span>
+  </nz-flex>
+</nz-card>

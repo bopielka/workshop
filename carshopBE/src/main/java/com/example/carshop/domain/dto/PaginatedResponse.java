@@ -4,41 +4,11 @@ import java.util.List;
 
 import org.springframework.data.domain.Page;
 
-public class PaginatedResponse<T> {
-
-  private int pageNumber;
-  private int pageSize;
-  private long totalRecordCount;
-  private int recordsPerPage;
-  private List<T> resources;
+public record PaginatedResponse<T>(int pageNumber, int pageSize, long totalRecordCount,
+    int recordsPerPage, List<T> resources) {
 
   public static <T> PaginatedResponse<T> from(Page<T> page) {
-    PaginatedResponse<T> response = new PaginatedResponse<>();
-    response.pageNumber = page.getNumber();
-    response.pageSize = page.getSize();
-    response.totalRecordCount = page.getTotalElements();
-    response.recordsPerPage = page.getNumberOfElements();
-    response.resources = page.getContent();
-    return response;
-  }
-
-  public int getPageNumber() {
-    return pageNumber;
-  }
-
-  public int getPageSize() {
-    return pageSize;
-  }
-
-  public long getTotalRecordCount() {
-    return totalRecordCount;
-  }
-
-  public int getRecordsPerPage() {
-    return recordsPerPage;
-  }
-
-  public List<T> getResources() {
-    return resources;
+    return new PaginatedResponse<>(page.getNumber(), page.getSize(), page.getTotalElements(),
+        page.getNumberOfElements(), page.getContent());
   }
 }

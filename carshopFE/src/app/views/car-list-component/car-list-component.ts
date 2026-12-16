@@ -9,7 +9,6 @@ import { injectCarsPageQuery } from '@/app/api/car/car-service';
   selector: 'app-car-list-component',
   imports: [TranslatePipe, PageWrapperComponent, ContactPillComponent, CarsGridComponent],
   templateUrl: './car-list-component.html',
-  styleUrl: './car-list-component.css',
 })
 export class CarListComponent {
   protected readonly pageSize = 12;

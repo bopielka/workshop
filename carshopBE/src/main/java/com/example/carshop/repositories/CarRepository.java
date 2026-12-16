@@ -13,8 +13,6 @@ import com.example.carshop.domain.entity.CarEntity;
 
 @Repository
 public interface CarRepository extends JpaRepository<CarEntity, Long> {
-  List<CarEntity> findTop12ByOrderByIdDesc();
-
   List<CarEntity> findTop12ByIsDraftFalseOrderByPriceDesc();
 
   Page<CarEntity> findAllByIsDraftFalse(Pageable pageable);

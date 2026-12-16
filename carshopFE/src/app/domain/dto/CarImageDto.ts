@@ -1,7 +1,7 @@
 import { ImageContentType } from '@/app/domain/types/ImageContentType';
 
 export interface CarImageDto {
-  id: string;
+  id: number;
   filename: string;
   contentType: ImageContentType;
   size: number;

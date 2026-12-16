@@ -1,6 +1,8 @@
 <ng-template #msgTpl>
-  <span>{{ msg.msgText() }}</span>
-  <button class="msg-close-btn" (click)="msg.dismiss()">✕</button>
+  {{ msg.msgText() }}
+  <button nz-button nzType="text" nzSize="small" (click)="msg.dismiss()">
+    <nz-icon nzType="close" />
+  </button>
 </ng-template>
 
 <app-page-wrapper [title]="'add_car' | translate">
@@ -9,24 +11,24 @@
     nz-button
     nzSize="large"
     nzShape="round"
-    class="draft-btn"
     (click)="submitForm(true)"
+    [disabled]="!isFormValid || createCarMutation.isPending()"
   >
     {{ 'save_draft' | translate }}
   </button>
   <button
     actions
     nz-button
+    nzType="primary"
     nzSize="large"
     nzShape="round"
-    class="save-btn"
     (click)="submitForm()"
-    [disabled]="!isFormValid"
+    [disabled]="!isFormValid || createCarMutation.isPending()"
   >
     <nz-icon nzType="save" nzTheme="outline" />
     {{ 'save' | translate }}
   </button>
   <form nz-form nzLayout="vertical" [formGroup]="carDetailsForm" (ngSubmit)="submitForm()">
-    <app-car-form-fields [(fileList)]="fileList" [(coverUid)]="coverUid" />
+    <app-car-form-fields [form]="carDetailsForm" [(fileList)]="fileList" [(coverUid)]="coverUid" />
   </form>
 </app-page-wrapper>

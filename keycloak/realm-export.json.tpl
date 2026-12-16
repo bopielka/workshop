@@ -1,6 +1,7 @@
 {
   "id": "${KC_REALM_ID}",
-  "realm": "${KC_REALM_NAME}",
+  "realm": "${KC_REALM_ID}",
+  "displayName": "${KC_REALM_NAME}",
   "enabled": true,
 
   "roles": {

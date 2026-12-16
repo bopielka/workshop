@@ -1,12 +1,9 @@
-<div class="page">
+<nz-layout class="h-dvh">
   <app-navbar-component />
-  <div class="page-content content-background">
-    @if (loading()) {
-      <div class="page-loading">
-        <nz-spin nzSize="large" />
-      </div>
-    }
-    <router-outlet />
-  </div>
+  <nz-content class="overflow-auto p-6">
+    <nz-spin class="min-h-full" nzSize="large" [nzSpinning]="loading()">
+      <router-outlet />
+    </nz-spin>
+  </nz-content>
   <app-footer-component />
-</div>
+</nz-layout>

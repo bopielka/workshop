@@ -8,3 +8,4 @@ certs/localhost-cert.pem
 certs/localhost-key.pem
 
 carshopBE/src/main/resources/application-local.properties
+/.idea

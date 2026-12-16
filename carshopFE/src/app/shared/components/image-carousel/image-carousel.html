@@ -1,42 +1,35 @@
-@if (previewUrls.size > 0) {
-  <div class="carousel-wrapper">
-    <nz-carousel
-      nzEffect="fade"
-      [nzDots]="false"
-      [nzArrows]="false"
-      (nzAfterChange)="onAfterChange($event)"
-    >
-      @for (file of fileList(); track file.uid) {
-        <div
-          nz-carousel-content
-          class="carousel-slide"
-          [class.carousel-slide--zoomable]="zoomable()"
-          (click)="imageClick.emit()"
-        >
-          <img [src]="previewUrls.get(file.uid)" [alt]="file.name" class="carousel-img" />
+@if (fileList().length > 0) {
+  <nz-flex nzVertical nzGap="small">
+    <nz-carousel nzEffect="fade" [nzDots]="false" (nzAfterChange)="activeIndex.set($event)">
+      @for (file of fileList(); track file.uid; let i = $index) {
+        <div nz-carousel-content>
+          <img
+            class="w-full object-contain"
+            [class.cursor-zoom-in]="zoomable()"
+            [style.height.px]="height()"
+            [src]="previewUrls.get(file.uid)"
+            [alt]="file.name"
+            (click)="zoomable() && preview(i)"
+          />
         </div>
       }
     </nz-carousel>
 
-    @if (fileList().length > 1) {
-      <div class="carousel-nav">
-        <button class="carousel-nav__arrow" (click)="prev()"></button>
-        @for (file of fileList(); track file.uid; let i = $index) {
-          <button
-            class="carousel-nav__dot"
-            [class.carousel-nav__dot--active]="activeIndex() === i"
-            (click)="goTo(i)"
-          ></button>
-        }
-        <button class="carousel-nav__arrow carousel-nav__arrow--next" (click)="next()"></button>
-      </div>
-    }
-  </div>
-  <div class="carousel-actions">
-    <ng-content select="[actions]" />
-  </div>
+    <nz-flex nzJustify="center" nzAlign="center" nzGap="small" nzWrap="wrap">
+      @if (fileList().length > 1) {
+        <button type="button" nz-button nzShape="circle" (click)="prev()">
+          <nz-icon nzType="left" />
+        </button>
+        <span nz-typography nzType="secondary">
+          {{ activeIndex() + 1 }} / {{ fileList().length }}
+        </span>
+        <button type="button" nz-button nzShape="circle" (click)="next()">
+          <nz-icon nzType="right" />
+        </button>
+      }
+      <ng-content select="[actions]" />
+    </nz-flex>
+  </nz-flex>
 } @else {
-  <div class="carousel-empty">
-    <span>Brak zdjęć</span>
-  </div>
+  <nz-empty [nzNotFoundContent]="'no_photos' | translate" />
 }

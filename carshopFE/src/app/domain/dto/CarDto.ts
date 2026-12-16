@@ -4,7 +4,7 @@ import { BodyType } from '@/app/domain/types/BodyType';
 import { CarImageDto } from '@/app/domain/dto/CarImageDto';
 
 export interface CarDto {
-  id: string;
+  id: number;
   model: string;
   make: string;
   yearOfProduction: number;

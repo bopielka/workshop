@@ -7,14 +7,22 @@ import { PaginatedResponse } from '@/app/domain/dto/PaginatedResponse';
 
 const BASE = '/api/cars';
 
+export const carImageUrl = (imageId: number): string => `${BASE}/images/${imageId}`;
+
+const toCardDto = (car: CarDto): CarCardDto => ({
+  id: car.id,
+  model: car.model,
+  make: car.make,
+  yearOfProduction: car.yearOfProduction,
+  mileage: car.mileage,
+  price: car.price,
+  isDraft: car.isDraft,
+  mainImage: car.images.find((img) => img.isMain) ?? car.images[0],
+});
+
 @Injectable({ providedIn: 'root' })
 export class CarHttpClient {
   private http = inject(HttpClient);
-
-  async getCars(): Promise<CarDto[]> {
-    const r = await firstValueFrom(this.http.get<PaginatedResponse<CarDto>>(BASE));
-    return r.resources;
-  }
 
   async getCarsPage(
     page: number,
@@ -41,21 +49,7 @@ export class CarHttpClient {
   }
 
   private mapToCardDtoPage(r: PaginatedResponse<CarDto>): PaginatedResponse<CarCardDto> {
-    return {
-      ...r,
-      resources: r.resources
-        .filter((car) => car.images.length > 0)
-        .map((car) => ({
-          id: car.id,
-          model: car.model,
-          make: car.make,
-          yearOfProduction: car.yearOfProduction,
-          mileage: car.mileage,
-          price: car.price,
-          isDraft: car.isDraft,
-          mainImage: car.images.find((img) => img.isMain) ?? car.images[0],
-        })),
-    };
+    return { ...r, resources: r.resources.map(toCardDto) };
   }
 
   async getCarById(id: number): Promise<CarDto> {
@@ -90,17 +84,6 @@ export class CarHttpClient {
 
   async getLatestCars(): Promise<CarCardDto[]> {
     const cars = await firstValueFrom(this.http.get<CarDto[]>(`${BASE}/latest`));
-    return cars
-      .filter((car) => car.images.length > 0)
-      .map((car) => ({
-        id: car.id,
-        model: car.model,
-        make: car.make,
-        yearOfProduction: car.yearOfProduction,
-        mileage: car.mileage,
-        price: car.price,
-        isDraft: car.isDraft,
-        mainImage: car.images.find((img) => img.isMain) ?? car.images[0],
-      }));
+    return cars.map(toCardDto);
   }
 }

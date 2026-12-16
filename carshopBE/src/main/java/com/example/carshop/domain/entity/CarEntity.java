@@ -9,7 +9,17 @@ import com.example.carshop.domain.enums.BodyType;
 import com.example.carshop.domain.enums.FuelType;
 import com.example.carshop.domain.enums.GearboxType;
 
-import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "car")
@@ -67,11 +77,6 @@ public class CarEntity {
   public void addImage(CarImageEntity img) {
     img.setCar(this);
     images.add(img);
-  }
-
-  public void removeImage(CarImageEntity img) {
-    images.remove(img);
-    img.setCar(null);
   }
 
   public CarEntity() {
@@ -193,14 +198,11 @@ public class CarEntity {
     return images;
   }
 
-  public void setImages(List<CarImageEntity> images) {
-    this.images = images;
-  }
-
   @Override
   public boolean equals(Object o) {
-    if (o == null || getClass() != o.getClass())
+    if (o == null || getClass() != o.getClass()) {
       return false;
+    }
     CarEntity carEntity = (CarEntity) o;
     return Objects.equals(id, carEntity.id);
   }
