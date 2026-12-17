@@ -233,7 +233,8 @@ PostgreSQL for `CarshopApplicationTests`, Spotless, Checkstyle), the frontend wi
 
 - `.github/workflows/ci.yml` (CI): every push to any branch, `main` included; the checks only.
 - `.github/workflows/deploy.yml` (Deploy): started by hand, never by a push. It does not repeat the
-  checks: it deploys the newest commit of `main` only if CI passed for it (see
+  checks: it deploys the newest commit of `main` only if CI passed for it, then tags it as the next
+  patch, minor or major version (see
   [Deploying from GitHub Actions](#deploying-from-github-actions)).
 
 ## Deployment
@@ -383,16 +384,29 @@ One-time setup:
    (`/home/deploy/carshop`) and `SITE_ADDRESS` (your domain).
 
 To deploy: push to `main`, wait for CI to pass, then *Actions → Deploy → Run workflow*, branch
-`main`. The run:
+`main`, and pick the next version:
+
+| Choice  | From `v1.4.2` | When                     |
+|---------|---------------|--------------------------|
+| `patch` | `v1.4.3`      | fixes                    |
+| `minor` | `v1.5.0`      | new features             |
+| `major` | `v2.0.0`      | big or breaking changes  |
+
+The number is counted from the newest `vX.Y.Z` tag of the repository (no tag yet: from `v0.0.0`).
+The run:
 
 - checks that CI passed for the newest commit of `main` (it does not build or test again); if CI
-  failed or is still running, it stops before touching the server;
+  failed or is still running, it stops before touching the server; a commit already released under
+  a tag is refused too;
 - on the server, checks out that commit and runs `docker compose up --build --wait`, which waits
   until the backend (database migrated, API answering) and the frontend report healthy, then reloads
   Caddy, so changes to the `Caddyfile` apply too;
 - if the new version does not get healthy, puts back the version that ran before and fails, with
   the backend's logs in the run;
-- finally opens the site and `/api/cars/latest` from the internet.
+- opens the site and `/api/cars/latest` from the internet;
+- only then creates the tag and a GitHub release with the changes since the previous one. A failed
+  deploy creates no tag, so starting it again gets the same number. On the server,
+  `grep APP_VERSION .env` shows the version that runs.
 
 Only the newest commit of `main` can be deployed. To undo a release, `git revert` it on `main` and
 deploy again.

@@ -1,11 +1,14 @@
-# Deploys main to the VPS, only by hand: Actions → Deploy → Run workflow, branch main.
+# Deploys main to the VPS, only by hand: Actions → Deploy → Run workflow, branch main, choosing the
+# next version: patch (x.y.Z+1), minor (x.Y+1.0) or major (X+1.0.0), counted from the newest vX.Y.Z
+# tag. After a successful deploy the commit gets that tag and a GitHub release.
 # Pushes never deploy by themselves. Build + tests are not repeated here: they ran in CI (ci.yml)
 # on the push, and the deploy only checks that they passed.
 #
 # Before anything is sent to the server, the run fails if:
 # - it was started on a branch other than main;
 # - main has a newer commit than the one the run took (an old deploy run re-run, or a push meanwhile);
-# - CI of that commit has not passed (failed, or still running: wait for it and start again).
+# - CI of that commit has not passed (failed, or still running: wait for it and start again);
+# - that commit is already released (the newest tag points to it).
 #
 # The deploy builds .env from the repository's Actions secrets, sends it to the server over SSH,
 # then on the server: git checkout of the tested commit + docker compose up --build --wait, which
@@ -23,13 +26,22 @@
 # One-time server setup: DEVELOPMENT.md, "Deployment" (user DEPLOY_USER in the docker group, the repository
 # cloned to DEPLOY_PATH) and "Deploying from GitHub Actions" (the key and the secrets).
 name: Deploy
-run-name: Deploy ${{ github.ref_name }} (${{ github.sha }})
+run-name: Deploy ${{ inputs.bump }} release of ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
+    inputs:
+      bump:
+        description: Next version, counted from the newest vX.Y.Z tag (none yet = v0.0.0)
+        type: choice
+        default: patch
+        options:
+          - patch # x.y.Z+1: fixes
+          - minor # x.Y+1.0: new features
+          - major # X+1.0.0: big or breaking changes
 
 permissions:
-  contents: read
+  contents: write # to create the release (and its tag) after a successful deploy
   actions: read # to look up the CI run of the commit
 
 jobs:
@@ -79,6 +91,40 @@ jobs:
             exit 1
           fi
           echo "CI of ${GITHUB_SHA:0:7} passed: $url"
+
+      # The tags are the only record of versions: the newest vX.Y.Z (by version, not by date) plus
+      # the chosen bump. The tag is created only after a successful deploy (last step), so a failed
+      # deploy leaves no version behind and a re-run gets the same number. Runs never overlap
+      # (concurrency above), so two deploys cannot take the same number.
+      - name: Next version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          current=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref' \
+            | sed -n 's|^refs/tags/\(v[0-9]\{1,\}\.[0-9]\{1,\}\.[0-9]\{1,\}\)$|\1|p' \
+            | sort -V | tail -n 1)
+          current=${current:-v0.0.0}
+          IFS=. read -r major minor patch <<< "${current#v}"
+          case "$BUMP" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+            *) echo "::error::Unknown bump \"$BUMP\"" >&2; exit 1 ;;
+          esac
+          next="v$major.$minor.$patch"
+
+          if [ "$current" != v0.0.0 ]; then
+            released=$(gh api "repos/$GITHUB_REPOSITORY/commits/$current" --jq .sha)
+            if [ "$released" = "$GITHUB_SHA" ]; then
+              echo "::error::${GITHUB_SHA:0:7} is already released as $current: nothing new to deploy" >&2
+              exit 1
+            fi
+          fi
+
+          echo "VERSION=$next" >> "$GITHUB_ENV"
+          echo "### $current → $next ($BUMP)" >> "$GITHUB_STEP_SUMMARY"
+          echo "$current → $next"
 
       - name: Set up SSH
         env:
@@ -140,6 +186,8 @@ jobs:
           COMPOSE_PROJECT_NAME=workshop
           EOF
             echo "SITE_ADDRESS=$SITE_ADDRESS"
+            # not used by the app: `grep APP_VERSION .env` on the server tells what runs there
+            echo "APP_VERSION=$VERSION"
           } > deploy.env
 
       - name: Upload .env
@@ -187,6 +235,15 @@ jobs:
               --retry 5 --retry-delay 5 --retry-all-errors "https://$SITE_ADDRESS$path"
             echo "OK https://$SITE_ADDRESS$path"
           done
+
+      # Creates the tag on the deployed commit, with the changes since the previous release as notes
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$VERSION" --generate-notes
+          echo "Released $VERSION: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$VERSION" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove the key
         if: always()
