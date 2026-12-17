@@ -1,9 +1,16 @@
 <nz-flex nzVertical nzGap="middle">
-  <div nz-row nzJustify="space-between" nzAlign="middle" [nzGutter]="[16, 16]">
+  <div
+    #top
+    nz-row
+    nzJustify="space-between"
+    nzAlign="middle"
+    [nzGutter]="[16, 16]"
+    class="scroll-mt-6"
+  >
     <div nz-col nzXs="24" nzMd="12" nzXl="8">
       <app-search-bar (searchChange)="searchChange.emit($event)" />
     </div>
-    <div nz-col>
+    <div nz-col class="max-md:flex max-md:w-full max-md:justify-center">
       <nz-pagination
         [nzPageIndex]="currentPage()"
         [nzTotal]="totalRecordCount()"
@@ -36,5 +43,17 @@
         </div>
       }
     </div>
+
+    <!-- the same pager under the list, so a long page needs no scrolling back up -->
+    <nz-flex nzJustify="center">
+      <nz-pagination
+        [nzPageIndex]="currentPage()"
+        [nzTotal]="totalRecordCount()"
+        [nzPageSize]="pageSize()"
+        [nzShowSizeChanger]="false"
+        nzHideOnSinglePage
+        (nzPageIndexChange)="onBottomPageChange($event)"
+      />
+    </nz-flex>
   }
 </nz-flex>

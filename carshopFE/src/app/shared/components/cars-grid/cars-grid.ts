@@ -1,4 +1,12 @@
-import { Component, input, output, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  input,
+  output,
+  TemplateRef,
+  viewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { NzPaginationComponent } from 'ng-zorro-antd/pagination';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
@@ -33,4 +41,12 @@ export class CarsGridComponent {
 
   pageChange = output<number>();
   searchChange = output<string>();
+
+  private readonly top = viewChild.required<ElementRef<HTMLElement>>('top');
+
+  // The bottom pager is used after scrolling down: the new page is shown from its beginning.
+  protected onBottomPageChange(page: number): void {
+    this.pageChange.emit(page);
+    this.top().nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }

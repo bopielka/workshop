@@ -1,6 +1,18 @@
-# Local development (dev.sh): the backend started from the IDE and the IDE's database tools reach
-# PostgreSQL on localhost. Bound to 127.0.0.1, so no other machine can connect.
+# Local development, used by start.sh and restart.sh. Everything is bound to 127.0.0.1, so no other
+# machine can connect.
+#   carshop-db       5432  for the backend started on this machine (start.sh --backend-dev) and the
+#                          IDE's database tools
+#   carshop-backend  8080  `npm start` (start.sh --frontend-dev) sends /api here
+#   reverse-proxy          reaches a backend running on this machine (start.sh --backend-dev)
 services:
   carshop-db:
     ports:
       - "127.0.0.1:5432:5432"
+
+  carshop-backend:
+    ports:
+      - "127.0.0.1:8080:${SERVER_PORT:-8080}"
+
+  reverse-proxy:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

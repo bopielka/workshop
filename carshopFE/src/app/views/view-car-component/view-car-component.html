@@ -1,6 +1,13 @@
 <app-page-wrapper [title]="title()">
   @if (carQuery.data(); as car) {
-    <div actions nz-flex nzAlign="center" nzGap="middle" nzWrap="wrap">
+    <div
+      actions
+      nz-flex
+      nzAlign="center"
+      nzGap="middle"
+      nzWrap="wrap"
+      class="max-md:justify-center"
+    >
       <nz-statistic [nzValue]="(car.price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl') ?? ''" />
       <button nz-button nzShape="round" nzSize="large" (click)="openGallery()">
         <nz-icon nzType="zoom-in" nzTheme="outline" />

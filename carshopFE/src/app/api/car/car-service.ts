@@ -1,10 +1,18 @@
 import { inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query-experimental';
+import {
+  injectMutation,
+  injectQuery,
+  keepPreviousData,
+  QueryClient,
+} from '@tanstack/angular-query-experimental';
 import { CarHttpClient } from './car-http-client';
 import { CarDto } from '@/app/domain/dto/CarDto';
 
 export const CAR_QUERY_KEY = 'cars';
+
+// The pages of a list keep showing the previous page while the next one loads. Without it the
+// total drops to 0 meanwhile, and nz-pagination "corrects" page 2 back to page 1.
 
 export const injectCarsPageQuery = (
   page: () => number,
@@ -15,6 +23,7 @@ export const injectCarsPageQuery = (
   return injectQuery(() => ({
     queryKey: [CAR_QUERY_KEY, 'page', page(), size, search()],
     queryFn: () => api.getCarsPage(page(), size, search()),
+    placeholderData: keepPreviousData,
   }));
 };
 
@@ -27,6 +36,7 @@ export const injectCarsPageForManageQuery = (
   return injectQuery(() => ({
     queryKey: [CAR_QUERY_KEY, 'manage', page(), size, search()],
     queryFn: () => api.getCarsPageForManage(page(), size, search()),
+    placeholderData: keepPreviousData,
   }));
 };
 

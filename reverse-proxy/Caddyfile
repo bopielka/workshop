@@ -1,9 +1,10 @@
 # The only service published to the network: TLS, security headers and routing.
-#   /api/*  -> backend (without the /api prefix)
+#   /api/*  -> backend (without the /api prefix): BACKEND_UPSTREAM, the backend container unless
+#              start.sh --backend-dev sends it to the backend running on the developer's machine
 #   else    -> frontend (static Angular app)
 #
 # SITE_ADDRESS and TLS_MODE come from docker-compose:
-#   locally:     localhost   + mkcert  (certificate from ./certs, see README)
+#   locally:     localhost   + mkcert  (certificate from ./certs, see DEVELOPMENT.md)
 #   on a server: your domain + acme    (Let's Encrypt certificate, requested and renewed by Caddy)
 
 (tls_mkcert) {
@@ -28,7 +29,7 @@
 	}
 
 	handle_path /api/* {
-		reverse_proxy carshop-backend:8080
+		reverse_proxy {$BACKEND_UPSTREAM}
 	}
 
 	handle {

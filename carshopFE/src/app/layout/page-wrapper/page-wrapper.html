@@ -2,7 +2,13 @@
   <nz-flex nzVertical nzGap="middle">
     <nz-flex nzJustify="space-between" nzAlign="center" nzWrap="wrap" nzGap="middle">
       <h1 nz-typography>{{ title() }}</h1>
-      <nz-flex nzAlign="center" nzGap="middle" nzWrap="wrap">
+      <!-- on phones the actions get their own line under the title, centered -->
+      <nz-flex
+        nzAlign="center"
+        nzGap="middle"
+        nzWrap="wrap"
+        class="max-md:w-full max-md:justify-center"
+      >
         <ng-content select="[actions]" />
       </nz-flex>
     </nz-flex>

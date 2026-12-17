@@ -5,7 +5,7 @@
 #   ./seed.sh          (re)load the sample cars – sample cars loaded earlier are replaced
 #   ./seed.sh --clean  remove the sample cars
 #
-# Needs: the carshop-db container running (./dev.sh -d or docker compose up -d), the schema created
+# Needs: the carshop-db container running (./start.sh, with any options), the schema created
 # by the backend (start it once), python3. Cars added by hand are never touched.
 set -eu
 
@@ -35,7 +35,7 @@ case "${1:-}" in
   *) usage >&2; exit 1 ;;
 esac
 
-[ -f "$ENV_FILE" ] || { echo "Missing $ENV_FILE – create it from sample.env first (see README)." >&2; exit 1; }
+[ -f "$ENV_FILE" ] || { echo "Missing $ENV_FILE – create it from sample.env first (see DEVELOPMENT.md)." >&2; exit 1; }
 command -v python3 >/dev/null || { echo "python3 is required." >&2; exit 1; }
 
 DB_USER=$(env_value POSTGRES_USER)
@@ -44,7 +44,7 @@ SCHEMA=$(env_value APP_SCHEMA)
 SCHEMA=${SCHEMA:-car_shop}
 
 if ! compose ps --status running --services 2>/dev/null | grep -qx carshop-db; then
-  echo "The database is not running. Start it with ./dev.sh -d or docker compose up -d." >&2
+  echo "The database is not running. Start it with ./start.sh (--keep-data keeps the data)." >&2
   exit 1
 fi
 if [ "$(db -tAc "SELECT to_regclass('$SCHEMA.car') IS NOT NULL")" != "t" ]; then

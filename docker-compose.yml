@@ -1,6 +1,6 @@
 # Only the reverse proxy is published; every other service is reachable only inside the Docker
 # networks: "web" (proxy, frontend, backend) and "database" (backend, database).
-#   docker-compose.dev.yml  - local development: the database also on 127.0.0.1:5432 (dev.sh)
+#   docker-compose.dev.yml  - local development (start.sh, restart.sh): ports on 127.0.0.1
 #   docker-compose.prod.yml - a server: ports 80/443 and a Let's Encrypt certificate
 
 # Fixed, so the volumes (database, certificates) keep their names wherever the repository is cloned
@@ -14,6 +14,8 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
       TLS_MODE: mkcert
+      # start.sh --backend-dev points it to the backend running on this machine
+      BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-carshop-backend:8080}
     ports:
       - "8443:443"
     volumes:
@@ -23,9 +25,8 @@ services:
       - ./certs:/certs:ro
       - caddy_data:/data
       - caddy_config:/config
-    depends_on:
-      - carshop-frontend
-      - carshop-backend
+    # no depends_on: Caddy answers 502 until its upstreams are up, and start.sh can run it without
+    # the frontend or the backend container
     networks: [ web ]
 
   carshop-frontend:
