@@ -34,7 +34,7 @@ on:
     inputs:
       # the step "Version" reads only the first word of the chosen label
       bump:
-        description: Next version, counted from the newest vX.Y.Z tag (none yet = v0.0.0)
+        description: Version bump, applied to the newest vX.Y.Z tag of the repository (see Code → Tags)
         type: choice
         default: patch — X.Y.Z → X.Y.(Z+1)
         options:
