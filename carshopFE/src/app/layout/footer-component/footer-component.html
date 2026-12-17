@@ -11,15 +11,22 @@
     <strong class="whitespace-nowrap text-(--primary-3)">{{ 'owner_name' | translate }}</strong>
     <span class="whitespace-nowrap">{{ 'phone' | translate }}</span>
   </nz-flex>
-  <nz-flex nzAlign="center" nzGap="small" class="text-sm text-(--primary-4)">
-    <em>{{ 'created_by' | translate }}</em>
-    <a
-      href="https://www.linkedin.com/in/bopielka/"
-      target="_blank"
-      rel="noopener"
-      class="text-(--primary-4)"
-    >
-      <nz-icon nzType="linkedin" nzTheme="outline" />
-    </a>
+  <nz-flex nzVertical nzGap="small" class="max-sm:items-center">
+    <nz-flex nzAlign="center" nzGap="small" class="text-sm text-(--primary-4)">
+      <em>{{ 'created_by' | translate }}</em>
+      <a
+        href="https://www.linkedin.com/in/bopielka/"
+        target="_blank"
+        rel="noopener"
+        class="text-(--primary-4)"
+      >
+        <nz-icon nzType="linkedin" nzTheme="outline" />
+      </a>
+    </nz-flex>
+    @if (version(); as version) {
+      <nz-tag class="self-start font-mono text-xs max-sm:self-center" data-testid="app-version">
+        {{ version }}
+      </nz-tag>
+    }
   </nz-flex>
 </nz-footer>

@@ -10,3 +10,7 @@ RUN npm run build
 FROM nginx:1.30-alpine
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/*/browser/ /usr/share/nginx/html/
+# the version for the footer badge, read by the app at runtime; last, so a new version rebuilds
+# only this layer
+ARG APP_VERSION=dev
+RUN printf '{"version":"%s"}\n' "$APP_VERSION" > /usr/share/nginx/html/version.json

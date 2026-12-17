@@ -34,6 +34,9 @@ services:
     build:
       context: ./carshopFE
       dockerfile: Dockerfile
+      args:
+        # shown in the footer; the deploy writes it to .env (vX.Y.Z), locally "dev"
+        APP_VERSION: ${APP_VERSION:-dev}
     restart: unless-stopped
     # `docker compose up --wait` (the deploy) waits for this
     healthcheck:
