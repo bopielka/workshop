@@ -224,11 +224,13 @@ mvn spotless:apply                       # formatting (Eclipse formatter)
 SPRING_PROFILES_ACTIVE=local mvn verify  # tests + spotless:check + Checkstyle
 ```
 
-The controller and security tests run without a database. `CarshopApplicationTests` starts the whole
-application, so it needs the database from `./start.sh` and the `local` profile.
+Tests check whole workflows, not single small behaviours (see [CLAUDE.md](CLAUDE.md)). The controller
+tests (login, who may change listings) run without a database. `CarServiceTest` (a listing from draft
+to published and found by visitors) starts the whole application against the database from
+`./start.sh` with the `local` profile; its changes are rolled back.
 
 GitHub Actions checks both apps on every push: the backend with `mvn verify` (tests with a throwaway
-PostgreSQL for `CarshopApplicationTests`, Spotless, Checkstyle), the frontend with `npm run lint`,
+PostgreSQL for `CarServiceTest`, Spotless, Checkstyle), the frontend with `npm run lint`,
 `npm run format:check`, `npm test` and `npm run build`.
 
 - `.github/workflows/ci.yml` (CI): every push to any branch, `main` included; the checks only.

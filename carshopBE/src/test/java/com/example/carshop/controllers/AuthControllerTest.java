@@ -54,6 +54,12 @@ class AuthControllerTest {
 
   @Test
   void adminLogsInAndOut() throws Exception {
+    // a login needs the CSRF token from a read, and the right password
+    mvc.perform(login("test-password-123")).andExpect(status().isForbidden());
+    mvc.perform(login("test-password-123").cookie(csrfCookie())).andExpect(status().isForbidden());
+    mvc.perform(withCsrf(login("wrong-password"), csrfCookie()))
+        .andExpect(status().isUnauthorized());
+
     Cookie csrfCookie = csrfCookie();
     MvcResult login = mvc.perform(withCsrf(login("test-password-123"), csrfCookie))
         .andExpect(status().isNoContent()).andReturn();
@@ -73,17 +79,5 @@ class AuthControllerTest {
     mvc.perform(withCsrf(post("/auth/logout"), newCsrfCookie).session(session))
         .andExpect(status().isNoContent());
     assertThat(session.isInvalid()).isTrue();
-  }
-
-  @Test
-  void wrongPasswordIsRejected() throws Exception {
-    mvc.perform(withCsrf(login("wrong-password"), csrfCookie()))
-        .andExpect(status().isUnauthorized());
-  }
-
-  @Test
-  void loginWithoutCsrfTokenIsRejected() throws Exception {
-    mvc.perform(login("test-password-123")).andExpect(status().isForbidden());
-    mvc.perform(login("test-password-123").cookie(csrfCookie())).andExpect(status().isForbidden());
   }
 }

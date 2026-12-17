@@ -1,78 +1,115 @@
 package com.example.carshop.services;
 
+import java.io.IOException;
 import java.util.List;
-import java.util.Optional;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.annotation.Transactional;
 
-import com.example.carshop.domain.entity.CarEntity;
-import com.example.carshop.repositories.CarImageRepository;
-import com.example.carshop.repositories.CarRepository;
-import com.example.carshop.security.SecurityService;
+import com.example.carshop.domain.dto.CarDto;
+import com.example.carshop.domain.dto.CarFilter;
+import com.example.carshop.security.Roles;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
+/**
+ * A listing's life against the real database (migrated by Flyway, entities validated against it):
+ * the manager adds drafts and publishes them, visitors find them. Rolled back at the end.
+ */
+@SpringBootTest
+@Transactional
 class CarServiceTest {
 
-  private final CarRepository carRepository = mock(CarRepository.class);
-  private final CarImageRepository carImageRepository = mock(CarImageRepository.class);
-  private final SecurityService securityService = mock(SecurityService.class);
-  private final CarService carService = new CarService(carRepository, carImageRepository,
-      securityService);
+  // a make no real listing has, so cars already in the database do not count
+  private static final String MAKE = "Workflowtestmake";
 
-  private void givenCar(long id, boolean draft) {
-    CarEntity car = new CarEntity();
-    car.setId(id);
-    car.setDraft(draft);
-    when(carRepository.findById(id)).thenReturn(Optional.of(car));
-    when(carImageRepository.findMetadataByCarIds(anyCollection())).thenReturn(List.of());
+  @Autowired
+  private CarService carService;
+
+  @AfterEach
+  void logOut() {
+    SecurityContextHolder.clearContext();
+  }
+
+  private static void asManager() {
+    SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken
+        .authenticated("admin", null, List.of(new SimpleGrantedAuthority(Roles.MANAGE_CARS))));
+  }
+
+  private static void asVisitor() {
+    SecurityContextHolder.clearContext();
+  }
+
+  private Long addDraft(String model, int year, int mileage) throws IOException {
+    CarDto car = new CarDto();
+    car.setMake(MAKE);
+    car.setModel(model);
+    car.setYearOfProduction(year);
+    car.setMileage(mileage);
+    car.setDraft(true);
+    var photo = new MockMultipartFile("images", "car.png", "image/png", new byte[] { 1 });
+    return carService.saveCar(car, List.of(photo)).getBody().getId();
+  }
+
+  /** Models of the published test cars a visitor gets for the search and the ranges. */
+  private List<String> visitorFinds(String search, Integer yearFrom, Integer yearTo,
+      Integer mileageFrom, Integer mileageTo) {
+    return carService
+        .getCarsPage(0, 50, new CarFilter(search, yearFrom, yearTo, mileageFrom, mileageTo))
+        .getBody().resources().stream().map(CarDto::getModel).toList();
+  }
+
+  private void assertHiddenFromVisitors(Long id) {
+    assertThat(carService.getCarById(id).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
   }
 
   @Test
-  void publishedCarIsVisibleToEveryone() {
-    givenCar(1L, false);
-    when(securityService.isManager()).thenReturn(false);
-    assertThat(carService.getCarById(1L).getId()).isEqualTo(1L);
-  }
+  void managerPublishesDraftsAndVisitorsFindThemByYearAndMileage() throws IOException {
+    asManager();
+    Long old = addDraft("Old", 2001, 250_000);
+    Long mid = addDraft("Mid", 2010, 120_000);
+    Long fresh = addDraft("New", 2020, 30_000);
 
-  @Test
-  void draftIsHiddenFromNonManagers() {
-    givenCar(2L, true);
-    when(securityService.isManager()).thenReturn(false);
-    assertThatThrownBy(() -> carService.getCarById(2L)).isInstanceOf(ResponseStatusException.class)
-        .extracting(e -> ((ResponseStatusException) e).getStatusCode())
-        .isEqualTo(HttpStatus.NOT_FOUND);
-  }
+    // drafts are the manager's: visitors neither list nor open them
+    asVisitor();
+    assertThat(visitorFinds(MAKE, null, null, null, null)).isEmpty();
+    assertHiddenFromVisitors(mid);
+    asManager();
+    assertThat(carService.getCarById(mid).getBody().isDraft()).isTrue();
 
-  @Test
-  void draftFlagChangesWithoutTouchingTheRest() {
-    givenCar(4L, true);
-    assertThat(carService.setDraft(4L, false).isDraft()).isFalse();
-    assertThat(carRepository.findById(4L)).hasValueSatisfying(car -> {
-      assertThat(car.isDraft()).isFalse();
-      assertThat(car.getId()).isEqualTo(4L);
-    });
-  }
+    for (Long id : List.of(old, mid, fresh)) {
+      carService.setDraft(id, false);
+    }
 
-  @Test
-  void draftFlagOfMissingCarIsNotFound() {
-    when(carRepository.findById(5L)).thenReturn(Optional.empty());
-    assertThatThrownBy(() -> carService.setDraft(5L, false))
-        .isInstanceOf(ResponseStatusException.class)
-        .extracting(e -> ((ResponseStatusException) e).getStatusCode())
-        .isEqualTo(HttpStatus.NOT_FOUND);
-  }
+    asVisitor();
+    assertThat(visitorFinds(MAKE, null, null, null, null)).containsExactlyInAnyOrder("Old", "Mid",
+        "New");
+    assertThat(carService.getCarById(mid).getBody().getModel()).isEqualTo("Mid");
+    // the sliders span the published cars; the ranges include their ends, search ignores case
+    var ranges = carService.getPublishedRanges().getBody();
+    assertThat(ranges.minYear()).isLessThanOrEqualTo(2001);
+    assertThat(ranges.maxYear()).isGreaterThanOrEqualTo(2020);
+    assertThat(ranges.minMileage()).isLessThanOrEqualTo(30_000);
+    assertThat(ranges.maxMileage()).isGreaterThanOrEqualTo(250_000);
+    assertThat(visitorFinds("workflowTESTmake", 2010, 2020, null, 120_000))
+        .containsExactlyInAnyOrder("Mid", "New");
+    assertThat(visitorFinds(MAKE, null, null, 100_000, null)).containsExactlyInAnyOrder("Old",
+        "Mid");
+    assertThat(visitorFinds(MAKE, 2021, null, null, null)).isEmpty();
 
-  @Test
-  void draftIsVisibleToManagers() {
-    givenCar(3L, true);
-    when(securityService.isManager()).thenReturn(true);
-    assertThat(carService.getCarById(3L).isDraft()).isTrue();
+    // taken back to drafts, the listing disappears for visitors again
+    asManager();
+    carService.setDraft(mid, true);
+    asVisitor();
+    assertThat(visitorFinds(MAKE, null, null, null, null)).containsExactlyInAnyOrder("Old", "New");
+    assertHiddenFromVisitors(mid);
   }
 }

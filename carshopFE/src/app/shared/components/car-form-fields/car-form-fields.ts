@@ -1,4 +1,13 @@
-import { Component, inject, input, model, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  model,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { Editor, NgxEditorComponent, NgxEditorMenuComponent, Toolbar } from 'ngx-editor';
 import { ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NzUploadComponent, NzUploadFile } from 'ng-zorro-antd/upload';
@@ -45,6 +54,8 @@ const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024;
     NzFlexDirective,
     TranslatePipe,
     ImageCarouselComponent,
+    NgxEditorComponent,
+    NgxEditorMenuComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './car-form-fields.html',
@@ -53,6 +64,12 @@ export class CarFormFieldsComponent implements OnInit {
   form = input.required<CarForm>();
   fileList = model.required<NzUploadFile[]>();
   coverUid = model<string | null>(null);
+
+  protected readonly editor = new Editor();
+  protected readonly toolbar: Toolbar = [
+    ['bold', 'italic', 'underline'],
+    ['bullet_list', 'ordered_list'],
+  ];
 
   protected fuelTypes = fuelTypes;
   protected gearboxTypes = gearboxTypes;
@@ -63,7 +80,9 @@ export class CarFormFieldsComponent implements OnInit {
 
   private message = inject(NzMessageService);
 
-  constructor(protected translateService: TranslateService) {}
+  constructor(protected translateService: TranslateService) {
+    inject(DestroyRef).onDestroy(() => this.editor.destroy());
+  }
 
   ngOnInit(): void {
     this.form().controls.make.valueChanges.subscribe((value) => {

@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { CarDto } from '@/app/domain/dto/CarDto';
 import { CarCardDto } from '@/app/domain/dto/CarCardDto';
 import { PaginatedResponse } from '@/app/domain/dto/PaginatedResponse';
+import { CarRangeFilter, CarRanges } from '@/app/domain/dto/CarRanges';
 
 const BASE = '/api/cars';
 
@@ -28,11 +29,18 @@ export class CarHttpClient {
     page: number,
     size: number = 12,
     search: string = '',
+    { years, mileages }: CarRangeFilter = {},
   ): Promise<PaginatedResponse<CarCardDto>> {
     const params: Record<string, string | number> = { page, size };
     if (search) params['search'] = search;
+    if (years) [params['yearFrom'], params['yearTo']] = years;
+    if (mileages) [params['mileageFrom'], params['mileageTo']] = mileages;
     const r = await firstValueFrom(this.http.get<PaginatedResponse<CarDto>>(BASE, { params }));
     return this.mapToCardDtoPage(r);
+  }
+
+  async getCarRanges(): Promise<CarRanges> {
+    return firstValueFrom(this.http.get<CarRanges>(`${BASE}/ranges`));
   }
 
   async getCarsPageForManage(

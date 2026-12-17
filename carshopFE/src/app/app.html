@@ -1,6 +1,8 @@
-<nz-layout class="h-dvh">
-  <app-navbar-component />
-  <nz-content class="overflow-auto p-6">
+<!-- a full-height frame where only the content scrolls; on phones the page scrolls as a whole, the
+     navbar stays on top and the footer is at the end of the page -->
+<nz-layout class="h-dvh max-sm:h-auto max-sm:min-h-dvh">
+  <app-navbar-component class="max-sm:sticky max-sm:top-0 max-sm:z-10" />
+  <nz-content class="overflow-auto p-6 max-sm:overflow-visible">
     <nz-spin class="min-h-full" nzSize="large" [nzSpinning]="loading()">
       <router-outlet />
     </nz-spin>

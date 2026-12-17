@@ -7,7 +7,54 @@
     [totalRecordCount]="carsQuery.data()?.totalRecordCount ?? 0"
     [pageSize]="pageSize"
     [currentPage]="currentPage()"
+    [filtersTpl]="filters"
     (pageChange)="onPageChange($event)"
     (searchChange)="onSearchChange($event)"
   />
 </app-page-wrapper>
+
+<!-- each range in a pill as wide as the search bar (same columns); the values are written out (no hover on touch) -->
+<ng-template #filters>
+  <div nz-row [nzGutter]="[16, 16]">
+    @if (yearBounds(); as all) {
+      <div nz-col nzXs="24" nzSm="12" nzXl="8" nzXXl="12" class="@container">
+        <div [class]="pill">
+          <span class="whitespace-nowrap">
+            <span class="text-(--primary-8)">{{ 'year_of_production' | translate }}</span>
+            {{ years()?.[0] }} – {{ years()?.[1] }}
+          </span>
+          <nz-slider
+            nzRange
+            class="my-0! min-w-24 flex-1"
+            [nzMin]="all[0]"
+            [nzMax]="all[1]"
+            [nzTipFormatter]="null"
+            [(ngModel)]="years"
+            (nzOnAfterChange)="onRangeChange()"
+          />
+        </div>
+      </div>
+    }
+    @if (mileageBounds(); as all) {
+      <div nz-col nzXs="24" nzSm="12" nzXl="8" nzXXl="12" class="@container">
+        <div [class]="pill">
+          <span class="whitespace-nowrap">
+            <span class="text-(--primary-8)">{{ 'mileage' | translate }}</span>
+            {{ mileages()?.[0] | number: '1.0-0' : 'pl' }} –
+            {{ mileages()?.[1] | number: '1.0-0' : 'pl' }} km
+          </span>
+          <nz-slider
+            nzRange
+            class="my-0! min-w-24 flex-1"
+            [nzMin]="all[0]"
+            [nzMax]="all[1]"
+            [nzStep]="mileageStep"
+            [nzTipFormatter]="null"
+            [(ngModel)]="mileages"
+            (nzOnAfterChange)="onRangeChange()"
+          />
+        </div>
+      </div>
+    }
+  </div>
+</ng-template>

@@ -71,7 +71,8 @@
       @if (car.description) {
         <div nz-col nzXs="24" nzMd="12" nzXl="6">
           <nz-card nzSize="small" [nzTitle]="'description' | translate">
-            <p nz-paragraph>{{ car.description }}</p>
+            <!-- HTML from the editor; Angular sanitizes it (no scripts, no event handlers) -->
+            <div class="[&>:last-child]:mb-0" [innerHTML]="car.description"></div>
           </nz-card>
         </div>
       }

@@ -1,6 +1,9 @@
 import {
+  afterNextRender,
   Component,
   ElementRef,
+  inject,
+  Injector,
   input,
   output,
   TemplateRef,
@@ -38,15 +41,23 @@ export class CarsGridComponent {
   pageSize = input<number>(10);
   currentPage = input<number>(1);
   cardActionsTpl = input<TemplateRef<{ $implicit: CarCardDto }> | null>(null);
+  /** Extra filters shown next to the search bar. */
+  filtersTpl = input<TemplateRef<unknown> | null>(null);
 
   pageChange = output<number>();
   searchChange = output<string>();
 
   private readonly top = viewChild.required<ElementRef<HTMLElement>>('top');
 
-  // The bottom pager is used after scrolling down: the new page is shown from its beginning.
+  private readonly injector = inject(Injector);
+
+  // The bottom pager is used after scrolling down: the new page is shown from its beginning. The
+  // scroll waits for the new page: a longer page rendered mid-scroll would carry the view along.
   protected onBottomPageChange(page: number): void {
     this.pageChange.emit(page);
-    this.top().nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    afterNextRender(
+      () => this.top().nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      { injector: this.injector },
+    );
   }
 }

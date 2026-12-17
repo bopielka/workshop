@@ -12,11 +12,14 @@
 } @else {
   <nz-flex nzVertical nzGap="middle">
     <form nz-form nzLayout="vertical" [formGroup]="carDetailsForm">
-      <app-car-form-fields
-        [form]="carDetailsForm"
-        [(fileList)]="fileList"
-        [(coverUid)]="coverUid"
-      />
+      <!-- deferred: keeps the rich text editor out of the bundle every visitor downloads -->
+      @defer (on immediate) {
+        <app-car-form-fields
+          [form]="carDetailsForm"
+          [(fileList)]="fileList"
+          [(coverUid)]="coverUid"
+        />
+      }
     </form>
 
     <nz-flex nzJustify="flex-end" nzGap="middle" nzWrap="wrap">

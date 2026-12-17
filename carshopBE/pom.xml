@@ -35,6 +35,9 @@
 		<checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
 		<!-- the plugin bundles Checkstyle 9.3, which does not know newer Java syntax -->
 		<checkstyle.version>14.5.0</checkstyle.version>
+		<!-- OpenFeign's maintained fork (same com.querydsl packages): Boot still manages the original
+		     5.1.0, which is no longer developed and has CVE-2024-49203 -->
+		<openfeign-querydsl.version>7.8</openfeign-querydsl.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -61,6 +64,11 @@
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.github.openfeign.querydsl</groupId>
+			<artifactId>querydsl-jpa</artifactId>
+			<version>${openfeign-querydsl.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.postgresql</groupId>
@@ -95,6 +103,27 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+
+			<!-- generates the Q-classes (QCarEntity, …) QueryDSL queries are written with -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<configuration>
+					<annotationProcessorPaths>
+						<path>
+							<groupId>io.github.openfeign.querydsl</groupId>
+							<artifactId>querydsl-apt</artifactId>
+							<version>${openfeign-querydsl.version}</version>
+							<classifier>jpa</classifier>
+						</path>
+						<path>
+							<groupId>jakarta.persistence</groupId>
+							<artifactId>jakarta.persistence-api</artifactId>
+							<version>${jakarta-persistence.version}</version>
+						</path>
+					</annotationProcessorPaths>
+				</configuration>
 			</plugin>
 
 			<!-- Spotless: code formatting (equivalent of Prettier for Java) -->
@@ -135,6 +164,10 @@
 					<consoleOutput>true</consoleOutput>
 					<failsOnError>true</failsOnError>
 					<includeTestSourceDirectory>true</includeTestSourceDirectory>
+					<!-- only our code, not the generated QueryDSL Q-classes -->
+					<sourceDirectories>
+						<sourceDirectory>${project.build.sourceDirectory}</sourceDirectory>
+					</sourceDirectories>
 				</configuration>
 				<dependencies>
 					<dependency>

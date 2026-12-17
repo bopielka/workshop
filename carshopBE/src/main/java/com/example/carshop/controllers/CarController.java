@@ -1,10 +1,7 @@
 package com.example.carshop.controllers;
 
-import java.io.IOException;
 import java.util.List;
-import java.util.Map;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.carshop.domain.dto.CarDto;
+import com.example.carshop.domain.dto.CarFilter;
+import com.example.carshop.domain.dto.CarRangesDto;
 import com.example.carshop.domain.dto.DraftStatusDto;
 import com.example.carshop.domain.dto.PaginatedResponse;
 import com.example.carshop.security.RequiresRole;
@@ -28,6 +27,7 @@ import com.example.carshop.services.CarService;
 
 import jakarta.validation.Valid;
 
+/** Maps the requests; the responses, statuses included, come from {@link CarService}. */
 @RestController
 @RequestMapping("/cars")
 public class CarController {
@@ -41,16 +41,21 @@ public class CarController {
   @RequiresRole(Roles.MANAGE_CARS)
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<CarDto> createCar(@Valid @RequestPart("car") CarDto carDto,
-      @RequestPart(value = "images", required = false) List<MultipartFile> images)
-      throws IOException {
-    return ResponseEntity.status(HttpStatus.CREATED).body(carService.saveCar(carDto, images));
+      @RequestPart(value = "images", required = false) List<MultipartFile> images) {
+    return carService.saveCar(carDto, images);
   }
 
+  /** Published cars; the filter's parameters: see {@link CarFilter}. */
   @GetMapping
   public ResponseEntity<PaginatedResponse<CarDto>> getCars(
       @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size,
-      @RequestParam(defaultValue = "") String search) {
-    return ResponseEntity.ok(carService.getCarsPage(page, size, search));
+      CarFilter filter) {
+    return carService.getCarsPage(page, size, filter);
+  }
+
+  @GetMapping("/ranges")
+  public ResponseEntity<CarRangesDto> getRanges() {
+    return carService.getPublishedRanges();
   }
 
   @RequiresRole(Roles.MANAGE_CARS)
@@ -58,12 +63,12 @@ public class CarController {
   public ResponseEntity<PaginatedResponse<CarDto>> getCarsForManage(
       @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size,
       @RequestParam(defaultValue = "") String search) {
-    return ResponseEntity.ok(carService.getCarsPageForManage(page, size, search));
+    return carService.getCarsPageForManage(page, size, search);
   }
 
   @GetMapping("/{id}")
   public ResponseEntity<CarDto> getCarById(@PathVariable Long id) {
-    return ResponseEntity.ok(carService.getCarById(id));
+    return carService.getCarById(id);
   }
 
   @RequiresRole(Roles.MANAGE_CARS)
@@ -71,9 +76,8 @@ public class CarController {
   public ResponseEntity<CarDto> updateCar(@PathVariable Long id,
       @Valid @RequestPart("car") CarDto carDto,
       @RequestPart(value = "newImages", required = false) List<MultipartFile> newImages,
-      @RequestPart(value = "keepImageIds", required = false) String keepImageIds)
-      throws IOException {
-    return ResponseEntity.ok(carService.updateCar(id, carDto, newImages, keepImageIds));
+      @RequestPart(value = "keepImageIds", required = false) String keepImageIds) {
+    return carService.updateCar(id, carDto, newImages, keepImageIds);
   }
 
   /** Publishes a draft or takes a listing back to drafts, without touching anything else. */
@@ -81,25 +85,22 @@ public class CarController {
   @PutMapping("/{id}/draft")
   public ResponseEntity<CarDto> setDraft(@PathVariable Long id,
       @Valid @RequestBody DraftStatusDto status) {
-    return ResponseEntity.ok(carService.setDraft(id, status.isDraft()));
+    return carService.setDraft(id, status.isDraft());
   }
 
   @RequiresRole(Roles.MANAGE_CARS)
   @DeleteMapping("/{id}")
   public ResponseEntity<Void> deleteCar(@PathVariable Long id) {
-    carService.deleteCar(id);
-    return ResponseEntity.noContent().build();
+    return carService.deleteCar(id);
   }
 
   @GetMapping("/latest")
   public ResponseEntity<List<CarDto>> getLatestCars() {
-    return ResponseEntity.ok(carService.getLatestCars());
+    return carService.getLatestCars();
   }
 
   @GetMapping("/images/{imageId}")
   public ResponseEntity<byte[]> getImage(@PathVariable Long imageId) {
-    Map.Entry<String, byte[]> image = carService.getImageData(imageId);
-    return ResponseEntity.ok().contentType(MediaType.parseMediaType(image.getKey()))
-        .body(image.getValue());
+    return carService.getImage(imageId);
   }
 }

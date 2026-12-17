@@ -1,8 +1,16 @@
-import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { CarDto } from '@/app/domain/dto/CarDto';
 import { FuelType } from '@/app/domain/types/FuelType';
 import { GearboxType } from '@/app/domain/types/GearboxType';
 import { BodyType } from '@/app/domain/types/BodyType';
+
+/** The editor gives HTML, and an emptied one still gives `<p></p>`: require some text. */
+const requiredText: ValidatorFn = (control) =>
+  String(control.value ?? '')
+    .replace(/<[^>]*>/g, '')
+    .trim()
+    ? null
+    : { required: true };
 
 type CarFormValue = Omit<CarDto, 'images'>;
 
@@ -28,7 +36,7 @@ export const createCarForm = (fb: FormBuilder): CarForm =>
     ]),
     bodyType: fb.control<BodyType | null>(null, Validators.required),
     gearboxType: fb.control<GearboxType | null>(null, Validators.required),
-    description: fb.control<string | null>(null, Validators.required),
+    description: fb.control<string | null>(null, requiredText),
     price: fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
     isDraft: fb.control<boolean | null>(false),
   });

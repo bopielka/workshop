@@ -29,6 +29,13 @@
     {{ 'save' | translate }}
   </button>
   <form nz-form nzLayout="vertical" [formGroup]="carDetailsForm" (ngSubmit)="submitForm()">
-    <app-car-form-fields [form]="carDetailsForm" [(fileList)]="fileList" [(coverUid)]="coverUid" />
+    <!-- deferred: keeps the rich text editor out of the bundle every visitor downloads -->
+    @defer (on immediate) {
+      <app-car-form-fields
+        [form]="carDetailsForm"
+        [(fileList)]="fileList"
+        [(coverUid)]="coverUid"
+      />
+    }
   </form>
 </app-page-wrapper>

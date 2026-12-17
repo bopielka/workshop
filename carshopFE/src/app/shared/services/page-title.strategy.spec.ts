@@ -48,25 +48,21 @@ describe('PageTitleStrategy', () => {
     TestBed.tick();
   };
 
-  it('translates the route title and follows the language', async () => {
+  it('keeps the tab title right while browsing and switching the language', async () => {
+    await go('/home');
+    expect(title.getTitle()).toBe('Samochody');
+
+    await go('/cars');
+    expect(title.getTitle()).toBe('Wszystkie samochody | Samochody');
+
+    // the car page names the car until it is left
+    await go('/cars/7');
+    expect(title.getTitle()).toBe('Ford Mustang | Samochody');
     await go('/cars');
     expect(title.getTitle()).toBe('Wszystkie samochody | Samochody');
 
     translate.use('en');
     TestBed.tick();
     expect(title.getTitle()).toBe('All cars | Cars');
-  });
-
-  it('shows only the app title for a route without one', async () => {
-    await go('/home');
-    expect(title.getTitle()).toBe('Samochody');
-  });
-
-  it('lets a page set its own title until it is left', async () => {
-    await go('/cars/7');
-    expect(title.getTitle()).toBe('Ford Mustang | Samochody');
-
-    await go('/cars');
-    expect(title.getTitle()).toBe('Wszystkie samochody | Samochody');
   });
 });

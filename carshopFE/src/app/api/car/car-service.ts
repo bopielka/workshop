@@ -8,6 +8,7 @@ import {
 } from '@tanstack/angular-query-experimental';
 import { CarHttpClient } from './car-http-client';
 import { CarDto } from '@/app/domain/dto/CarDto';
+import { CarRangeFilter } from '@/app/domain/dto/CarRanges';
 
 export const CAR_QUERY_KEY = 'cars';
 
@@ -18,12 +19,22 @@ export const injectCarsPageQuery = (
   page: () => number,
   size: number = 12,
   search: () => string = () => '',
+  ranges: () => CarRangeFilter = () => ({}),
 ) => {
   const api = inject(CarHttpClient);
   return injectQuery(() => ({
-    queryKey: [CAR_QUERY_KEY, 'page', page(), size, search()],
-    queryFn: () => api.getCarsPage(page(), size, search()),
+    queryKey: [CAR_QUERY_KEY, 'page', page(), size, search(), ranges()],
+    queryFn: () => api.getCarsPage(page(), size, search(), ranges()),
     placeholderData: keepPreviousData,
+  }));
+};
+
+/** The bounds of the list's range filters (published cars only). */
+export const injectCarRangesQuery = () => {
+  const api = inject(CarHttpClient);
+  return injectQuery(() => ({
+    queryKey: [CAR_QUERY_KEY, 'ranges'],
+    queryFn: () => api.getCarRanges(),
   }));
 };
 

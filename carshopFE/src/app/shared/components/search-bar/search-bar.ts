@@ -20,7 +20,8 @@ export class SearchBarComponent {
   placeholder = input<string>('');
 
   private inputSubject = new Subject<string>();
-  searchChange = outputFromObservable(this.inputSubject.pipe(debounceTime(500)));
+  // one request after a second without typing, not one per key
+  searchChange = outputFromObservable(this.inputSubject.pipe(debounceTime(1000)));
 
   constructor(protected translateService: TranslateService) {}
 
