@@ -2,6 +2,10 @@
 # networks: "web" (proxy, frontend, backend) and "database" (backend, database).
 #   docker-compose.dev.yml  - local development: the database also on 127.0.0.1:5432 (dev.sh)
 #   docker-compose.prod.yml - a server: ports 80/443 and a Let's Encrypt certificate
+
+# Fixed, so the volumes (database, certificates) keep their names wherever the repository is cloned
+name: workshop
+
 services:
   reverse-proxy:
     image: caddy:2.11-alpine
@@ -13,7 +17,9 @@ services:
     ports:
       - "8443:443"
     volumes:
-      - ./reverse-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # the whole directory, not just the file: a git checkout replaces the file, and a container
+      # bound to a single file would keep seeing the old one (the deploy runs `caddy reload`)
+      - ./reverse-proxy:/etc/caddy:ro
       - ./certs:/certs:ro
       - caddy_data:/data
       - caddy_config:/config
@@ -28,6 +34,14 @@ services:
       context: ./carshopFE
       dockerfile: Dockerfile
     restart: unless-stopped
+    # `docker compose up --wait` (the deploy) waits for this
+    healthcheck:
+      test: [ "CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
     networks: [ web ]
 
   carshop-backend:
@@ -56,6 +70,22 @@ services:
     depends_on:
       carshop-db:
         condition: service_healthy
+    # Healthy once the API answers, i.e. Flyway has migrated the database and Spring has started.
+    # `docker compose up --wait` (the deploy) waits for this. The image has no curl: plain bash.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/$${SERVER_PORT:-8080}
+          && printf 'GET /auth/me HTTP/1.0\r\n\r\n' >&3
+          && head -n 1 <&3 | grep -Eq '^HTTP/1\.[01] 20[04]'
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+      start_interval: 3s
     networks: [ web, database ]
 
   carshop-db:

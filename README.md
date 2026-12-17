@@ -217,13 +217,15 @@ SPRING_PROFILES_ACTIVE=local mvn verify  # tests + spotless:check + Checkstyle
 The controller and security tests run without a database. `CarshopApplicationTests` starts the whole
 application, so it needs the database from `./dev.sh` and the `local` profile.
 
-GitHub Actions builds and tests both apps on every push: the backend with `mvn package` (with a
-throwaway PostgreSQL for `CarshopApplicationTests`), the frontend with `npm test` and `npm run build`.
+GitHub Actions checks both apps on every push: the backend with `mvn verify` (tests with a throwaway
+PostgreSQL for `CarshopApplicationTests`, Spotless, Checkstyle), the frontend with `npm run lint`,
+`npm run format:check`, `npm test` and `npm run build`.
 
 - `.github/workflows/ci.yml` (CI): pushes to branches other than `main`, the checks only.
 - `.github/workflows/pipeline.yml` (Pipeline): pushes and merges to `main`, the same checks plus an
   optional deploy. To deploy: Actions → Pipeline → Run workflow on `main` with "Deploy to the
-  server" ticked. The deploy starts only after the checks pass, and only from `main`.
+  server" ticked. The deploy starts only after the checks pass, and only from `main` (see
+  [Deploying from GitHub Actions](#deploying-from-github-actions)).
 
 ## Deployment
 
@@ -334,7 +336,7 @@ nano .env
 ### 5. Start
 
 ```bash
-docker compose up -d --build        # the first build takes a few minutes
+docker compose up -d --build --wait # the first build takes a few minutes; waits until healthy
 docker compose ps                   # only carshop-proxy publishes ports (80, 443)
 docker compose logs -f reverse-proxy   # "certificate obtained successfully", Ctrl+C to leave
 ./carshopSeed/seed.sh               # optional: the sample cars
@@ -343,12 +345,56 @@ docker compose logs -f reverse-proxy   # "certificate obtained successfully", Ct
 Open `https://your-domain` and log in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`. From your computer,
 `nc -vz SERVER_IP 5432` must fail: the database is not reachable from outside.
 
+### Deploying from GitHub Actions
+
+Once the server runs (steps 1–5), deploys can start from GitHub instead (`.github/workflows/pipeline.yml`).
+One-time setup:
+
+1. A key only for GitHub, made on your computer:
+
+   ```bash
+   ssh-keygen -t ed25519 -N '' -C github-actions -f ~/.ssh/carshop-actions
+   # "restrict": the key can run commands, nothing else (no terminal, no port or agent forwarding)
+   (printf 'restrict '; cat ~/.ssh/carshop-actions.pub) | ssh deploy@your-domain 'cat >> ~/.ssh/authorized_keys'
+   ssh-keyscan -t ed25519 your-domain     # the server's host key, for VPS_KNOWN_HOSTS
+   ```
+
+   Put this key on `deploy` only, never on `root`: whoever gets it from the repository's secrets can
+   do what its user can.
+
+2. Repository secrets (*Settings → Secrets and variables → Actions*):
+   - `VPS_HOST`: your domain;
+   - `VPS_SSH_KEY`: the content of `~/.ssh/carshop-actions` (the private key);
+   - `VPS_KNOWN_HOSTS`: the output of `ssh-keyscan`;
+   - the `.env` values: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DB_HOST`, `DB_PORT`,
+     `SERVER_PORT`, `APP_SCHEMA`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. Every deploy writes the
+     server's `.env` from them, so change values here, not on the server.
+
+3. In `pipeline.yml`, the `env` of the deploy job: `DEPLOY_USER` (`deploy`), `DEPLOY_PATH`
+   (`/home/deploy/carshop`) and `SITE_ADDRESS` (your domain).
+
+To deploy: *Actions → Pipeline → Run workflow*, branch `main`, tick *Deploy to the server*. The run:
+
+- builds and tests the commit, the same checks as CI;
+- on the server, checks out that commit and runs `docker compose up --build --wait`, which waits
+  until the backend (database migrated, API answering) and the frontend report healthy, then reloads
+  Caddy, so changes to the `Caddyfile` apply too;
+- if the new version does not get healthy, puts back the version that ran before and fails, with
+  the backend's logs in the run;
+- finally opens the site and `/api/cars/latest` from the internet.
+
+Only the newest commit of `main` can be deployed. To undo a release, `git revert` it on `main` and
+deploy again.
+
 ### Day-to-day
 
-Update after a change in the repository:
+Update by hand on the server (the deploy above does the same, plus the checks and the rollback):
 
 ```bash
-cd ~/carshop && git pull && docker compose up -d --build && docker image prune -f
+cd ~/carshop && git fetch && git checkout --detach origin/main \
+  && docker compose up -d --build --wait \
+  && docker compose exec reverse-proxy caddy reload --config /etc/caddy/Caddyfile \
+  && docker image prune -f
 ```
 
 Logs:

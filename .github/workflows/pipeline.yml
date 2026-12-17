@@ -10,7 +10,10 @@
 #   Pushes to main never deploy by themselves.
 #
 # The deploy builds .env from the repository's Actions secrets, sends it to the server over SSH,
-# then on the server: git checkout of the tested commit + docker compose up -d --build.
+# then on the server: git checkout of the tested commit + docker compose up --build --wait, which
+# waits until the backend and the frontend report healthy (docker-compose.yml), and a Caddy reload.
+# If the new version does not get healthy, the server goes back to the commit it ran before and the
+# job fails. At the end the runner opens the site from the internet, as a visitor would.
 #
 # Repository secrets (Settings → Secrets and variables → Actions):
 #   VPS_HOST          the server's domain (opielka.duckdns.org)
@@ -19,7 +22,8 @@
 #   POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, DB_HOST, DB_PORT, SERVER_PORT, APP_SCHEMA,
 #   ADMIN_USERNAME, ADMIN_PASSWORD
 #
-# One-time server setup: README, "Deployment" (Docker installed, repository cloned to DEPLOY_PATH).
+# One-time server setup: README, "Deployment" (user DEPLOY_USER in the docker group, the repository
+# cloned to DEPLOY_PATH) and "Deploying from GitHub Actions" (the key and the secrets).
 name: Pipeline
 # deploy runs are easy to spot in the list; the others keep the default name (the commit message)
 run-name: ${{ inputs.deploy && format('Deploy {0}', github.ref_name) || '' }}
@@ -53,8 +57,8 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     env:
-      DEPLOY_USER: root
-      DEPLOY_PATH: /root/workshop
+      DEPLOY_USER: deploy
+      DEPLOY_PATH: /home/deploy/carshop
       SITE_ADDRESS: opielka.duckdns.org
     steps:
       # "Run workflow" lets you pick any branch, and "Re-run jobs" of an old deploy run would take the
@@ -131,6 +135,7 @@ jobs:
           FLYWAY_BASELINE_ON_MIGRATE=false
           FLYWAY_CLEAN_DISABLED=true
           COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+          COMPOSE_PROJECT_NAME=workshop
           EOF
             echo "SITE_ADDRESS=$SITE_ADDRESS"
           } > deploy.env
@@ -143,12 +148,43 @@ jobs:
           ssh vps "DEPLOY_PATH='$DEPLOY_PATH' GITHUB_SHA='$GITHUB_SHA' bash -s" <<'EOF'
           set -euo pipefail
           cd "$DEPLOY_PATH"
+
+          # Starts what is checked out and waits until every service is up and the ones with a
+          # healthcheck are healthy; then Caddy re-reads its config (an invalid one is refused and
+          # the old one keeps running).
+          release() {
+            docker compose up -d --build --remove-orphans --wait --wait-timeout 300 &&
+              docker compose exec -T reverse-proxy caddy reload --config /etc/caddy/Caddyfile
+          }
+
+          previous=$(git rev-parse HEAD)
           git fetch --quiet origin
           git checkout --quiet --detach "$GITHUB_SHA"
-          docker compose up -d --build --remove-orphans
+
+          if ! release; then
+            echo "::error::Version ${GITHUB_SHA:0:7} did not start (its logs are below)"
+            docker compose ps --all
+            docker compose logs --tail 100 carshop-backend
+            if [ "$previous" != "$GITHUB_SHA" ]; then
+              echo "Going back to ${previous:0:7}, the version that ran before"
+              git checkout --quiet --detach "$previous"
+              release || echo "::error::Version ${previous:0:7} did not start either: the site is down"
+            fi
+            exit 1
+          fi
+
           docker image prune -f
           docker compose ps
           EOF
+
+      # What a visitor gets: DNS, the certificate, Caddy, the frontend, and the backend with its database
+      - name: Check the site
+        run: |
+          for path in / /api/cars/latest; do
+            curl --fail --silent --show-error --output /dev/null --max-time 15 \
+              --retry 5 --retry-delay 5 --retry-all-errors "https://$SITE_ADDRESS$path"
+            echo "OK https://$SITE_ADDRESS$path"
+          done
 
       - name: Remove the key
         if: always()

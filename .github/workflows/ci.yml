@@ -1,4 +1,5 @@
-# Checks that the backend and the frontend build and that their tests pass.
+# Checks that the backend and the frontend build, that their tests pass and that the code is
+# formatted and linted.
 # - Every push to a branch other than main (not tags): only these checks, no deploy.
 # - main has its own workflow (pipeline.yml): it calls this one, then offers the deploy.
 name: CI
@@ -13,7 +14,7 @@ permissions:
 
 jobs:
   backend:
-    name: Backend - build and tests
+    name: Backend
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # CarshopApplicationTests starts the whole application, so it gets a throwaway database:
@@ -58,12 +59,12 @@ jobs:
           cache: maven
           cache-dependency-path: carshopBE/pom.xml
 
-      # package = compile + all tests + the jar (formatting and Checkstyle run later, in verify)
-      - name: Build and test
-        run: mvn --batch-mode --no-transfer-progress package
+      # verify = compile + all tests + the jar + Spotless (formatting) + Checkstyle
+      - name: Build, test and lint
+        run: mvn --batch-mode --no-transfer-progress verify
 
   frontend:
-    name: Frontend - build and tests
+    name: Frontend
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -80,6 +81,12 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Formatting
+        run: npm run format:check
 
       - name: Tests
         run: npm test -- --watch=false
