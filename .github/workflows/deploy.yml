@@ -1,13 +1,11 @@
-# The pipeline of main: build + tests (ci.yml), then an optional deploy to the VPS.
-# Other branches run only ci.yml, so their runs have no deploy job at all.
+# Deploys main to the VPS, only by hand: Actions → Deploy → Run workflow, branch main.
+# Pushes never deploy by themselves. Build + tests are not repeated here: they ran in CI (ci.yml)
+# on the push, and the deploy only checks that they passed.
 #
-# - Every push or merge to main: build + tests; the Deploy job shows as skipped.
-# - To deploy: Actions → Pipeline → Run workflow, branch main, tick "Deploy to the server".
-#   Build + tests of that commit run first; the deploy starts only if they pass.
-#   The deploy is possible only from main, and only of its newest commit: ticked on any other
-#   branch (or an old deploy run re-run), the Deploy job fails at its first step and nothing is sent
-#   to the server. Unticked, a manual run only repeats the checks.
-#   Pushes to main never deploy by themselves.
+# Before anything is sent to the server, the run fails if:
+# - it was started on a branch other than main;
+# - main has a newer commit than the one the run took (an old deploy run re-run, or a push meanwhile);
+# - CI of that commit has not passed (failed, or still running: wait for it and start again).
 #
 # The deploy builds .env from the repository's Actions secrets, sends it to the server over SSH,
 # then on the server: git checkout of the tested commit + docker compose up --build --wait, which
@@ -24,32 +22,19 @@
 #
 # One-time server setup: README, "Deployment" (user DEPLOY_USER in the docker group, the repository
 # cloned to DEPLOY_PATH) and "Deploying from GitHub Actions" (the key and the secrets).
-name: Pipeline
-# deploy runs are easy to spot in the list; the others keep the default name (the commit message)
-run-name: ${{ inputs.deploy && format('Deploy {0}', github.ref_name) || '' }}
+name: Deploy
+run-name: Deploy ${{ github.ref_name }} (${{ github.sha }})
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      deploy:
-        description: Deploy to the server after the checks pass (main only)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
+  actions: read # to look up the CI run of the commit
 
 jobs:
-  checks:
-    name: Checks
-    uses: ./.github/workflows/ci.yml
-
   deploy:
     name: Deploy
-    needs: checks
-    if: inputs.deploy
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # a second deploy waits for the running one instead of building next to it
@@ -64,7 +49,7 @@ jobs:
       # "Run workflow" lets you pick any branch, and "Re-run jobs" of an old deploy run would take the
       # server back to old code: both fail here, before the server is touched (a silently skipped
       # deploy would look like a success)
-      - name: Only the newest commit of main
+      - name: Only the newest commit of main, with CI passed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -77,6 +62,23 @@ jobs:
             echo "::error::main is already at ${latest:0:7}, start a new deploy (this run would take the server back to ${GITHUB_SHA:0:7})" >&2
             exit 1
           fi
+          # the newest CI run of this commit (a re-run of a failed one counts once it passes)
+          ci=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=1" \
+            --jq '.workflow_runs[0] | "\(.status) \(.conclusion) \(.html_url)"')
+          read -r status conclusion url <<< "$ci"
+          if [ -z "$status" ] || [ "$status" = null ]; then
+            echo "::error::No CI run for ${GITHUB_SHA:0:7}: push it to main first" >&2
+            exit 1
+          fi
+          if [ "$status" != completed ]; then
+            echo "::error::CI of ${GITHUB_SHA:0:7} is still running ($url): start the deploy again when it passes" >&2
+            exit 1
+          fi
+          if [ "$conclusion" != success ]; then
+            echo "::error::CI of ${GITHUB_SHA:0:7} ended with \"$conclusion\" ($url): fix it, or re-run it, before deploying" >&2
+            exit 1
+          fi
+          echo "CI of ${GITHUB_SHA:0:7} passed: $url"
 
       - name: Set up SSH
         env:

@@ -1,13 +1,12 @@
 # Checks that the backend and the frontend build, that their tests pass and that the code is
 # formatted and linted.
-# - Every push to a branch other than main (not tags): only these checks, no deploy.
-# - main has its own workflow (pipeline.yml): it calls this one, then offers the deploy.
+# Runs on every push to any branch, main included (not on tags). Never deploys: that is deploy.yml,
+# started by hand, which only checks that this workflow passed for the commit it deploys.
 name: CI
 
 on:
   push:
-    branches-ignore: [main]
-  workflow_call:
+    branches: ['**']
 
 permissions:
   contents: read

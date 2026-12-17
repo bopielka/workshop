@@ -221,10 +221,9 @@ GitHub Actions checks both apps on every push: the backend with `mvn verify` (te
 PostgreSQL for `CarshopApplicationTests`, Spotless, Checkstyle), the frontend with `npm run lint`,
 `npm run format:check`, `npm test` and `npm run build`.
 
-- `.github/workflows/ci.yml` (CI): pushes to branches other than `main`, the checks only.
-- `.github/workflows/pipeline.yml` (Pipeline): pushes and merges to `main`, the same checks plus an
-  optional deploy. To deploy: Actions → Pipeline → Run workflow on `main` with "Deploy to the
-  server" ticked. The deploy starts only after the checks pass, and only from `main` (see
+- `.github/workflows/ci.yml` (CI): every push to any branch, `main` included; the checks only.
+- `.github/workflows/deploy.yml` (Deploy): started by hand, never by a push. It does not repeat the
+  checks: it deploys the newest commit of `main` only if CI passed for it (see
   [Deploying from GitHub Actions](#deploying-from-github-actions)).
 
 ## Deployment
@@ -347,7 +346,7 @@ Open `https://your-domain` and log in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`. 
 
 ### Deploying from GitHub Actions
 
-Once the server runs (steps 1–5), deploys can start from GitHub instead (`.github/workflows/pipeline.yml`).
+Once the server runs (steps 1–5), deploys can start from GitHub instead (`.github/workflows/deploy.yml`).
 One-time setup:
 
 1. A key only for GitHub, made on your computer:
@@ -370,12 +369,14 @@ One-time setup:
      `SERVER_PORT`, `APP_SCHEMA`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. Every deploy writes the
      server's `.env` from them, so change values here, not on the server.
 
-3. In `pipeline.yml`, the `env` of the deploy job: `DEPLOY_USER` (`deploy`), `DEPLOY_PATH`
+3. In `deploy.yml`, the `env` of the deploy job: `DEPLOY_USER` (`deploy`), `DEPLOY_PATH`
    (`/home/deploy/carshop`) and `SITE_ADDRESS` (your domain).
 
-To deploy: *Actions → Pipeline → Run workflow*, branch `main`, tick *Deploy to the server*. The run:
+To deploy: push to `main`, wait for CI to pass, then *Actions → Deploy → Run workflow*, branch
+`main`. The run:
 
-- builds and tests the commit, the same checks as CI;
+- checks that CI passed for the newest commit of `main` (it does not build or test again); if CI
+  failed or is still running, it stops before touching the server;
 - on the server, checks out that commit and runs `docker compose up --build --wait`, which waits
   until the backend (database migrated, API answering) and the frontend report healthy, then reloads
   Caddy, so changes to the `Caddyfile` apply too;
@@ -388,7 +389,7 @@ deploy again.
 
 ### Day-to-day
 
-Update by hand on the server (the deploy above does the same, plus the checks and the rollback):
+Update by hand on the server (the deploy above does the same, plus the CI check and the rollback):
 
 ```bash
 cd ~/carshop && git fetch && git checkout --detach origin/main \
