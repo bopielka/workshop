@@ -14,7 +14,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 export class FooterComponent {
   /**
    * The version from /version.json, written by the Docker image: vX.Y.Z after a deploy, "dev" in a
-   * local stack. Without the file (`npm start`) or when it cannot be read: "dev" as well.
+   * local stack. Without the file (`npm start`) or when it cannot be read: "dev" as well. A silent
+   * deploy writes vX.Y.Z+commit; the badge shows only vX.Y.Z (the file keeps the commit).
    */
   readonly version = signal<string | null>(null);
 
@@ -29,7 +30,7 @@ export class FooterComponent {
         return null;
       }
       const { version } = (await response.json()) as { version?: unknown };
-      return typeof version === 'string' && version ? version : null;
+      return typeof version === 'string' && version ? version.split('+')[0] : null;
     } catch {
       return null;
     }
