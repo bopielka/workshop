@@ -47,7 +47,8 @@ public class CarService {
 
   private static final Logger LOG = LoggerFactory.getLogger(CarService.class);
 
-  private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of("image/png", "image/jpeg");
+  private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of("image/png", "image/jpeg",
+      "image/webp");
 
   private final CarRepository carRepository;
   private final CarImageRepository carImageRepository;
@@ -60,7 +61,7 @@ public class CarService {
     this.securityService = securityService;
   }
 
-  /** 201 with the saved car; 400 without a photo or with one that is not a PNG / JPEG. */
+  /** 201 with the saved car; 400 without a photo or with one that is not a PNG / JPEG / WebP. */
   @Transactional
   public ResponseEntity<CarDto> saveCar(CarDto carDto, List<MultipartFile> images) {
     List<MultipartFile> files = images == null ? List.of() : images;
@@ -134,8 +135,8 @@ public class CarService {
 
   /**
    * 404 for a missing car; 400 when the kept images are not the car's, when no image would be left,
-   * or for a new photo that is not a PNG / JPEG. Everything is checked and read before the first
-   * write, so a refused update changes nothing.
+   * or for a new photo that is not a PNG / JPEG / WebP. Everything is checked and read before the
+   * first write, so a refused update changes nothing.
    */
   @Transactional
   public ResponseEntity<CarDto> updateCar(Long id, CarDto carDto, List<MultipartFile> newImages,

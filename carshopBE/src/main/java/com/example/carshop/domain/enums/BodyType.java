@@ -11,5 +11,7 @@ public enum BodyType {
   @JsonProperty("bus") BUS,
   @JsonProperty("limousine") LIMOUSINE,
   @JsonProperty("combi") COMBI,
-  @JsonProperty("hatchback") HATCHBACK
+  @JsonProperty("hatchback") HATCHBACK,
+  @JsonProperty("quad") QUAD,
+  @JsonProperty("motorcycle") MOTORCYCLE
 }

@@ -1,1 +1,1 @@
-export type ImageContentType = 'image/png' | 'image/jpeg';
+export type ImageContentType = 'image/png' | 'image/jpeg' | 'image/webp';

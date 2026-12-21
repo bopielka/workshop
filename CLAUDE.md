@@ -1,6 +1,8 @@
 # Instructions for AI agents
 
-What the project is: [README.md](README.md). How to run, test and deploy it: [DEVELOPMENT.md](DEVELOPMENT.md).
+What the project is: [README.md](README.md). How to run and test it: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Deploying it: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Server accounts and SSH keys:
+[docs/SERVER_ACCESS.md](docs/SERVER_ACCESS.md).
 
 ## Ponytail
 

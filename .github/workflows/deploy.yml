@@ -24,7 +24,7 @@
 #   POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, DB_HOST, DB_PORT, SERVER_PORT, APP_SCHEMA,
 #   ADMIN_USERNAME, ADMIN_PASSWORD
 #
-# One-time server setup: DEVELOPMENT.md, "Deployment" (user DEPLOY_USER in the docker group, the repository
+# One-time server setup: docs/DEPLOYMENT.md (user DEPLOY_USER in the docker group, the repository
 # cloned to DEPLOY_PATH) and "Deploying from GitHub Actions" (the key and the secrets).
 name: Deploy
 run-name: Deploy ${{ github.ref_name }} — ${{ inputs.bump }}

@@ -37,7 +37,7 @@ public class CarDto {
   @NotNull
   @Positive
   private Integer capacity;
-  @NotNull
+  /** Null when it does not apply (a motorcycle, a quad). */
   @Min(1)
   @Max(9)
   private Integer doorCount;

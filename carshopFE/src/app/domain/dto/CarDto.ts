@@ -12,7 +12,8 @@ export interface CarDto {
   fuelType: FuelType;
   power: number;
   capacity: number;
-  doorCount: number;
+  /** null when it does not apply (a motorcycle, a quad) */
+  doorCount: number | null;
   gearboxType: GearboxType;
   bodyType: BodyType;
   description: string;

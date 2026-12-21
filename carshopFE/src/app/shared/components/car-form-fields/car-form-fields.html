@@ -97,6 +97,7 @@
               type="number"
               min="1"
               max="9"
+              [placeholder]="'optional' | translate"
               formControlName="doorCount"
             />
           </nz-form-control>
@@ -134,7 +135,7 @@
           [nzBeforeUpload]="beforeUpload"
           [nzShowButton]="fileList().length < 8"
           [nzShowUploadList]="false"
-          nzFileType="image/png,image/jpeg"
+          nzFileType="image/png,image/jpeg,image/webp"
           nzType="drag"
           nzMultiple="true"
         >
@@ -153,6 +154,7 @@
           <ngx-editor
             [editor]="editor"
             formControlName="description"
+            outputFormat="html"
             class="[&_.ProseMirror]:min-h-52"
           />
         </div>

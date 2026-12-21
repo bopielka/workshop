@@ -38,7 +38,8 @@ carshop-backend ──> carshop-db (PostgreSQL, schema car_shop)
   the proxy can reach the database.
 - **Reading cars is public.** Creating, editing and deleting cars, the management list and draft
   listings need the administrator's login.
-- **There is one account**, the administrator from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env`.
+- **There is one account**, the administrator from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env`
+  (locally: admin / admin).
   Visitors do not register or log in. The login is a Spring Security session:
   - the session lives in the HttpOnly cookie `JSESSIONID` (`Secure` behind HTTPS, `SameSite=Strict`);
   - changing requests also need the CSRF token: the backend sets the `XSRF-TOKEN` cookie and
@@ -59,6 +60,7 @@ Locally everything is reachable at <https://localhost:8443>; on a server the pro
 | `docker-compose*.yml`       | the containers: shared, local development, server                    |
 | `start.sh`, `restart.sh`    | start the whole stack locally, rebuild single containers             |
 | `.github/workflows/`        | CI on every push, the deploy started by hand                         |
+| `docs/`                     | the guides: development, deployment, access to the server            |
 
 ## Quick start
 
@@ -71,7 +73,11 @@ mkcert -key-file ./certs/localhost-key.pem -cert-file ./certs/localhost-cert.pem
 ./start.sh --seed-cars
 ```
 
-Open <https://localhost:8443> and log in with `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `.env`.
+Open <https://localhost:8443> and log in as **admin** with the password **admin**
+(local only; a server uses the login from its `.env`).
 
-Everything else, from local development with hot reload to tests, CI and deploying to a server, is
-in the **[development guide](DEVELOPMENT.md)**.
+More in `docs/`:
+
+- **[Development guide](docs/DEVELOPMENT.md)**: local development with hot reload, tests, CI;
+- **[Deployment](docs/DEPLOYMENT.md)**: setting up a server, deploying and updating;
+- **[Server access](docs/SERVER_ACCESS.md)**: the server's accounts and SSH keys.

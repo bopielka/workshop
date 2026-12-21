@@ -55,7 +55,7 @@ class CarServiceTest {
     car.setYearOfProduction(year);
     car.setMileage(mileage);
     car.setDraft(true);
-    var photo = new MockMultipartFile("images", "car.png", "image/png", new byte[] { 1 });
+    var photo = new MockMultipartFile("images", "car.webp", "image/webp", new byte[] { 1 });
     return carService.saveCar(car, List.of(photo)).getBody().getId();
   }
 

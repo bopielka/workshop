@@ -35,7 +35,7 @@ case "${1:-}" in
   *) usage >&2; exit 1 ;;
 esac
 
-[ -f "$ENV_FILE" ] || { echo "Missing $ENV_FILE – create it from sample.env first (see DEVELOPMENT.md)." >&2; exit 1; }
+[ -f "$ENV_FILE" ] || { echo "Missing $ENV_FILE – create it from sample.env first (see docs/DEVELOPMENT.md)." >&2; exit 1; }
 command -v python3 >/dev/null || { echo "python3 is required." >&2; exit 1; }
 
 DB_USER=$(env_value POSTGRES_USER)

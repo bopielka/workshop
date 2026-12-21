@@ -37,11 +37,11 @@ for arg in "$@"; do
 done
 
 if [ ! -f .env ]; then
-  echo "No .env file: cp sample.env .env and fill it in (DEVELOPMENT.md, step 1)." >&2
+  echo "No .env file: cp sample.env .env and fill it in (docs/DEVELOPMENT.md, step 1)." >&2
   exit 1
 fi
 if [ ! -f certs/localhost-cert.pem ] || [ ! -f certs/localhost-key.pem ]; then
-  echo "No HTTPS certificate in certs/ (DEVELOPMENT.md, step 2)." >&2
+  echo "No HTTPS certificate in certs/ (docs/DEVELOPMENT.md, step 2)." >&2
   exit 1
 fi
 if ! docker info >/dev/null 2>&1; then

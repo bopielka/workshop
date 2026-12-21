@@ -68,9 +68,11 @@
           <nz-descriptions-item [nzTitle]="'body_type' | translate">
             {{ car.bodyType | lowercase | translate }}
           </nz-descriptions-item>
-          <nz-descriptions-item [nzTitle]="'door_count' | translate">
-            {{ car.doorCount }}
-          </nz-descriptions-item>
+          @if (car.doorCount) {
+            <nz-descriptions-item [nzTitle]="'door_count' | translate">
+              {{ car.doorCount }}
+            </nz-descriptions-item>
+          }
         </nz-descriptions>
       </div>
 

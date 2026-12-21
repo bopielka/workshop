@@ -42,9 +42,10 @@ class CarControllerSecurityTest {
   @MockitoBean
   private CarService carService;
 
+  // without doorCount, the only field that may be left out
   private static final String VALID_CAR = """
-      {"model":"Corolla","make":"Toyota","yearOfProduction":2015,"mileage":1,"fuelType":"gasoline",
-       "power":1,"capacity":1598,"doorCount":5,"gearboxType":"manual","bodyType":"sedan",
+      {"model":"Raptor","make":"Yamaha","yearOfProduction":2015,"mileage":1,"fuelType":"gasoline",
+       "power":1,"capacity":686,"gearboxType":"manual","bodyType":"quad",
        "description":"d","price":1,"isDraft":false}
       """;
 
@@ -108,5 +109,8 @@ class CarControllerSecurityTest {
     mvc.perform(multipart("/cars").file(incomplete).with(csrf()).with(manager()))
         .andExpect(status().isBadRequest());
     verify(carService, never()).saveCar(any(), any());
+    mvc.perform(multipart("/cars").file(car).with(csrf()).with(manager()))
+        .andExpect(status().isOk());
+    verify(carService).saveCar(any(), any());
   }
 }
