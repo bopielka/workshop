@@ -19,6 +19,10 @@ export type CarForm = FormGroup<{
   [K in keyof CarFormValue]: FormControl<CarFormValue[K] | null>;
 }>;
 
+/** A draft may miss data, but what is filled in has to be valid. */
+export const isValidDraft = (form: CarForm): boolean =>
+  Object.values(form.controls).every((control) => control.valid || control.hasError('required'));
+
 export const createCarForm = (fb: FormBuilder): CarForm =>
   fb.group({
     id: fb.control<number | null>(null),

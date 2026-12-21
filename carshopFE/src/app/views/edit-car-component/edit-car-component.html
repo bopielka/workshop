@@ -48,7 +48,7 @@
             nzDanger
             nzShape="round"
             nzSize="large"
-            [disabled]="!isFormValid || updateMutation.isPending()"
+            [disabled]="!isDraftValid || updateMutation.isPending()"
             (click)="toggleDraft()"
           >
             <nz-icon nzType="stop" nzTheme="outline" />
@@ -63,11 +63,15 @@
         nzShape="round"
         nzSize="large"
         (click)="submitForm()"
-        [disabled]="!isFormValid || updateMutation.isPending()"
+        [disabled]="!canSave || updateMutation.isPending()"
       >
         <nz-icon nzType="save" nzTheme="outline" />
         {{ 'save' | translate }}
       </button>
     </nz-flex>
   </nz-flex>
+}
+
+@if (updateMutation.isPending()) {
+  <app-saving-overlay [text]="'saving_listing' | translate" />
 }

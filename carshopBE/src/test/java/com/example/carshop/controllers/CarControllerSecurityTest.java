@@ -103,10 +103,10 @@ class CarControllerSecurityTest {
     mvc.perform(delete("/cars/1").with(csrf()).with(manager())).andExpect(status().isNoContent());
     verify(carService).deleteCar(1L);
 
-    // an incomplete listing does not reach the service
-    MockMultipartFile incomplete = new MockMultipartFile("car", "",
-        MediaType.APPLICATION_JSON_VALUE, "{\"model\":\"Corolla\"}".getBytes());
-    mvc.perform(multipart("/cars").file(incomplete).with(csrf()).with(manager()))
+    // impossible values do not reach the service, not even in a draft
+    MockMultipartFile impossible = new MockMultipartFile("car", "",
+        MediaType.APPLICATION_JSON_VALUE, "{\"power\":-1,\"isDraft\":true}".getBytes());
+    mvc.perform(multipart("/cars").file(impossible).with(csrf()).with(manager()))
         .andExpect(status().isBadRequest());
     verify(carService, never()).saveCar(any(), any());
     mvc.perform(multipart("/cars").file(car).with(csrf()).with(manager()))

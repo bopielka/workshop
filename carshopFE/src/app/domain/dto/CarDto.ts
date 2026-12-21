@@ -3,21 +3,22 @@ import { GearboxType } from '@/app/domain/types/GearboxType';
 import { BodyType } from '@/app/domain/types/BodyType';
 import { CarImageDto } from '@/app/domain/dto/CarImageDto';
 
+/** null: missing in a draft; a published listing has everything except, sometimes, doorCount */
 export interface CarDto {
   id: number;
-  model: string;
-  make: string;
-  yearOfProduction: number;
-  mileage: number;
-  fuelType: FuelType;
-  power: number;
-  capacity: number;
+  model: string | null;
+  make: string | null;
+  yearOfProduction: number | null;
+  mileage: number | null;
+  fuelType: FuelType | null;
+  power: number | null;
+  capacity: number | null;
   /** null when it does not apply (a motorcycle, a quad) */
   doorCount: number | null;
-  gearboxType: GearboxType;
-  bodyType: BodyType;
-  description: string;
-  price: number;
+  gearboxType: GearboxType | null;
+  bodyType: BodyType | null;
+  description: string | null;
+  price: number | null;
   isDraft: boolean;
   images: CarImageDto[];
 }

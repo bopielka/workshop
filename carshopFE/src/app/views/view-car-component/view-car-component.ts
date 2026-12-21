@@ -81,7 +81,9 @@ export class ViewCarComponent {
 
   protected title = computed(() => {
     const car = this.carQuery.data();
-    return car ? `${car.make} ${car.model}` : '';
+    if (!car) return '';
+    const name = [car.make, car.model].filter(Boolean).join(' ');
+    return name || this.translateService.instant('draft');
   });
 
   protected carouselFiles = computed((): NzUploadFile[] => {

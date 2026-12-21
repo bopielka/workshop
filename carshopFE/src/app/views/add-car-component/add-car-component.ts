@@ -10,8 +10,13 @@ import { PageWrapperComponent } from '@/app/layout/page-wrapper/page-wrapper';
 import { CarDto } from '@/app/domain/dto/CarDto';
 import { injectCreateCarMutation } from '@/app/api/car/car-service';
 import { MessageService } from '@/app/shared/services/message.service';
+import { SavingOverlayComponent } from '@/app/shared/components/saving-overlay/saving-overlay';
 import { CarFormFieldsComponent } from '@/app/shared/components/car-form-fields/car-form-fields';
-import { CarForm, createCarForm } from '@/app/shared/components/car-form-fields/car-form';
+import {
+  CarForm,
+  createCarForm,
+  isValidDraft,
+} from '@/app/shared/components/car-form-fields/car-form';
 
 @Component({
   selector: 'app-add-car-component',
@@ -23,6 +28,7 @@ import { CarForm, createCarForm } from '@/app/shared/components/car-form-fields/
     NzFormDirective,
     PageWrapperComponent,
     CarFormFieldsComponent,
+    SavingOverlayComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './add-car-component.html',
@@ -42,8 +48,13 @@ export class AddCarComponent {
     return this.carDetailsForm.valid && this.fileList.length > 0;
   }
 
+  get isDraftValid(): boolean {
+    return isValidDraft(this.carDetailsForm);
+  }
+
   submitForm(isDraft = false): void {
-    if (!this.isFormValid || this.createCarMutation.isPending()) return;
+    if (!(isDraft ? this.isDraftValid : this.isFormValid) || this.createCarMutation.isPending())
+      return;
 
     const { id: _id, ...carFields } = this.carDetailsForm.getRawValue();
 

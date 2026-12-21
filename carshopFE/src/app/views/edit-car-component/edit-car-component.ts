@@ -19,8 +19,13 @@ import { CarDto } from '@/app/domain/dto/CarDto';
 import { injectCarQuery, injectUpdateCarMutation } from '@/app/api/car/car-service';
 import { carImageUrl } from '@/app/api/car/car-http-client';
 import { MessageService } from '@/app/shared/services/message.service';
+import { SavingOverlayComponent } from '@/app/shared/components/saving-overlay/saving-overlay';
 import { CarFormFieldsComponent } from '@/app/shared/components/car-form-fields/car-form-fields';
-import { CarForm, createCarForm } from '@/app/shared/components/car-form-fields/car-form';
+import {
+  CarForm,
+  createCarForm,
+  isValidDraft,
+} from '@/app/shared/components/car-form-fields/car-form';
 import { AuthService } from '@/app/shared/services/auth.service';
 import { Role } from '@/app/domain/enums/Role';
 
@@ -36,6 +41,7 @@ import { Role } from '@/app/domain/enums/Role';
     NzFlexDirective,
     NzFormDirective,
     CarFormFieldsComponent,
+    SavingOverlayComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './edit-car-component.html',
@@ -70,6 +76,15 @@ export class EditCarFormComponent {
 
   get isFormValid(): boolean {
     return this.carDetailsForm?.valid && this.fileList.length > 0;
+  }
+
+  get isDraftValid(): boolean {
+    return isValidDraft(this.carDetailsForm);
+  }
+
+  /** Published, or about to be: everything is required. A draft may miss data and photos. */
+  get canSave(): boolean {
+    return this.carDetailsForm.getRawValue().isDraft ? this.isDraftValid : this.isFormValid;
   }
 
   private prefillForm(car: CarDto): void {
@@ -113,7 +128,7 @@ export class EditCarFormComponent {
   }
 
   submitForm(): void {
-    if (!this.isFormValid) return;
+    if (!this.canSave) return;
 
     const { id, ...carFields } = this.carDetailsForm.getRawValue();
 

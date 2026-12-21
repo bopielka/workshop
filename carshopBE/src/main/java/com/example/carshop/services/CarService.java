@@ -38,6 +38,8 @@ import com.example.carshop.repositories.CarRepository;
 import com.example.carshop.security.SecurityService;
 import com.querydsl.core.BooleanBuilder;
 
+import jakarta.validation.Validator;
+
 /**
  * The listings. Every public method answers with the whole HTTP response (200 / 201 / 204, or 400 /
  * 404 for what the request got wrong), so the controller only passes it on.
@@ -53,19 +55,25 @@ public class CarService {
   private final CarRepository carRepository;
   private final CarImageRepository carImageRepository;
   private final SecurityService securityService;
+  private final Validator validator;
 
   public CarService(CarRepository carRepository, CarImageRepository carImageRepository,
-      SecurityService securityService) {
+      SecurityService securityService, Validator validator) {
     this.carRepository = carRepository;
     this.carImageRepository = carImageRepository;
     this.securityService = securityService;
+    this.validator = validator;
   }
 
-  /** 201 with the saved car; 400 without a photo or with one that is not a PNG / JPEG / WebP. */
+  /**
+   * 201 with the saved car; 400 for a photo that is not a PNG / JPEG / WebP, or for missing data or
+   * photos unless it is a draft.
+   */
   @Transactional
   public ResponseEntity<CarDto> saveCar(CarDto carDto, List<MultipartFile> images) {
     List<MultipartFile> files = images == null ? List.of() : images;
-    if (files.isEmpty() || !files.stream().allMatch(CarService::isValidImage)) {
+    if (!files.stream().allMatch(CarService::isValidImage)
+        || !(carDto.isDraft() || isComplete(carDto, !files.isEmpty()))) {
       return ResponseEntity.badRequest().build();
     }
     try {
@@ -134,9 +142,9 @@ public class CarService {
   }
 
   /**
-   * 404 for a missing car; 400 when the kept images are not the car's, when no image would be left,
-   * or for a new photo that is not a PNG / JPEG / WebP. Everything is checked and read before the
-   * first write, so a refused update changes nothing.
+   * 404 for a missing car; 400 when the kept images are not the car's, for a new photo that is not
+   * a PNG / JPEG / WebP, or for missing data or photos unless it is a draft. Everything is checked
+   * and read before the first write, so a refused update changes nothing.
    */
   @Transactional
   public ResponseEntity<CarDto> updateCar(Long id, CarDto carDto, List<MultipartFile> newImages,
@@ -148,8 +156,8 @@ public class CarService {
     List<MultipartFile> files = newImages == null ? List.of() : newImages;
     if (parsedKeepIds.isEmpty()
         || !new HashSet<>(carImageRepository.findIdsByCarId(id)).containsAll(parsedKeepIds.get())
-        || (parsedKeepIds.get().isEmpty() && files.isEmpty())
-        || !files.stream().allMatch(CarService::isValidImage)) {
+        || !files.stream().allMatch(CarService::isValidImage) || !(carDto.isDraft()
+            || isComplete(carDto, !parsedKeepIds.get().isEmpty() || !files.isEmpty()))) {
       return ResponseEntity.badRequest().build();
     }
     List<Long> keepIds = parsedKeepIds.get();
@@ -180,12 +188,20 @@ public class CarService {
     return ResponseEntity.ok(toDto(carRepository.save(car)));
   }
 
-  /** Only the draft flag; the fields and the images stay as they are. 404 for a missing car. */
+  /**
+   * Only the draft flag; the fields and the images stay as they are. 404 for a missing car, 400
+   * when publishing one with missing data or photos.
+   */
   @Transactional
   public ResponseEntity<CarDto> setDraft(Long id, boolean isDraft) {
     return carRepository.findById(id).map(car -> {
+      CarDto dto = toDtoWithImages(car);
+      if (!isDraft && !isComplete(dto, !dto.getImages().isEmpty())) {
+        return ResponseEntity.badRequest().<CarDto> build();
+      }
       car.setDraft(isDraft);
-      return ResponseEntity.ok(toDtoWithImages(car));
+      dto.setDraft(isDraft);
+      return ResponseEntity.ok(dto);
     }).orElseGet(() -> ResponseEntity.notFound().build());
   }
 
@@ -254,6 +270,11 @@ public class CarService {
     } catch (NumberFormatException e) {
       return Optional.empty();
     }
+  }
+
+  /** Whether nothing is missing to publish the listing. */
+  private boolean isComplete(CarDto car, boolean hasImages) {
+    return hasImages && validator.validate(car, CarDto.Published.class).isEmpty();
   }
 
   private static boolean isValidImage(MultipartFile file) {

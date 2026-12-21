@@ -8,11 +8,15 @@
       nzWrap="wrap"
       class="max-md:justify-center"
     >
-      <nz-statistic [nzValue]="(car.price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl') ?? ''" />
-      <button nz-button nzShape="round" nzSize="large" (click)="openGallery()">
-        <nz-icon nzType="zoom-in" nzTheme="outline" />
-        {{ 'zoom_photos' | translate }}
-      </button>
+      @if (car.price !== null) {
+        <nz-statistic [nzValue]="(car.price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl') ?? ''" />
+      }
+      @if (car.images.length > 0) {
+        <button nz-button nzShape="round" nzSize="large" (click)="openGallery()">
+          <nz-icon nzType="zoom-in" nzTheme="outline" />
+          {{ 'zoom_photos' | translate }}
+        </button>
+      }
       @if (authService.hasRole(Role.MANAGE_CARS)) {
         <button
           nz-button
@@ -40,34 +44,50 @@
   } @else if (carQuery.data(); as car) {
     <div nz-row [nzGutter]="[24, 24]">
       <div nz-col nzXs="24" nzMd="12" nzXl="7">
-        <!-- the rounded border clips the labels' background; the labels in bold -->
+        <!-- the rounded border clips the labels' background; the labels in bold; no empty frame for a
+             draft without any data -->
         <nz-descriptions
           nzBordered
           nzSize="small"
           [nzColumn]="1"
-          class="[&_.ant-descriptions-item-label]:font-bold [&_.ant-descriptions-view]:overflow-hidden"
+          class="not-has-[.ant-descriptions-row]:hidden [&_.ant-descriptions-item-label]:font-bold [&_.ant-descriptions-view]:overflow-hidden"
         >
-          <nz-descriptions-item [nzTitle]="'year_of_production' | translate">
-            {{ car.yearOfProduction }}
-          </nz-descriptions-item>
-          <nz-descriptions-item [nzTitle]="'mileage' | translate">
-            {{ car.mileage | number: '1.0-0' : 'pl' }} km
-          </nz-descriptions-item>
-          <nz-descriptions-item [nzTitle]="'fuel_type' | translate">
-            {{ car.fuelType | lowercase | translate }}
-          </nz-descriptions-item>
-          <nz-descriptions-item [nzTitle]="'power' | translate">
-            {{ car.power }} KM
-          </nz-descriptions-item>
-          <nz-descriptions-item [nzTitle]="'capacity' | translate">
-            {{ car.capacity }} cm³
-          </nz-descriptions-item>
-          <nz-descriptions-item [nzTitle]="'gearbox' | translate">
-            {{ car.gearboxType | lowercase | translate }}
-          </nz-descriptions-item>
-          <nz-descriptions-item [nzTitle]="'body_type' | translate">
-            {{ car.bodyType | lowercase | translate }}
-          </nz-descriptions-item>
+          <!-- a draft may miss any of them: only what is known is listed -->
+          @if (car.yearOfProduction) {
+            <nz-descriptions-item [nzTitle]="'year_of_production' | translate">
+              {{ car.yearOfProduction }}
+            </nz-descriptions-item>
+          }
+          @if (car.mileage !== null) {
+            <nz-descriptions-item [nzTitle]="'mileage' | translate">
+              {{ car.mileage | number: '1.0-0' : 'pl' }} km
+            </nz-descriptions-item>
+          }
+          @if (car.fuelType) {
+            <nz-descriptions-item [nzTitle]="'fuel_type' | translate">
+              {{ car.fuelType | lowercase | translate }}
+            </nz-descriptions-item>
+          }
+          @if (car.power) {
+            <nz-descriptions-item [nzTitle]="'power' | translate">
+              {{ car.power }} KM
+            </nz-descriptions-item>
+          }
+          @if (car.capacity) {
+            <nz-descriptions-item [nzTitle]="'capacity' | translate">
+              {{ car.capacity }} cm³
+            </nz-descriptions-item>
+          }
+          @if (car.gearboxType) {
+            <nz-descriptions-item [nzTitle]="'gearbox' | translate">
+              {{ car.gearboxType | lowercase | translate }}
+            </nz-descriptions-item>
+          }
+          @if (car.bodyType) {
+            <nz-descriptions-item [nzTitle]="'body_type' | translate">
+              {{ car.bodyType | lowercase | translate }}
+            </nz-descriptions-item>
+          }
           @if (car.doorCount) {
             <nz-descriptions-item [nzTitle]="'door_count' | translate">
               {{ car.doorCount }}

@@ -12,7 +12,7 @@
     nzSize="large"
     nzShape="round"
     (click)="submitForm(true)"
-    [disabled]="!isFormValid || createCarMutation.isPending()"
+    [disabled]="!isDraftValid || createCarMutation.isPending()"
   >
     {{ 'save_draft' | translate }}
   </button>
@@ -39,3 +39,7 @@
     }
   </form>
 </app-page-wrapper>
+
+@if (createCarMutation.isPending()) {
+  <app-saving-overlay [text]="'creating_listing' | translate" />
+}

@@ -27,7 +27,9 @@
           {{ car().price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl' }}
         </strong>
         <span nz-typography nzType="secondary" [class]="secondaryText()">
-          {{ car().mileage | number: '1.0-0' : 'pl' }} km
+          @if (car().mileage !== null) {
+            {{ car().mileage | number: '1.0-0' : 'pl' }} km
+          }
         </span>
       </nz-flex>
     </nz-flex>
@@ -36,7 +38,7 @@
 
 <ng-template #cover>
   @if (imageUrl; as src) {
-    <img class="aspect-[16/10] object-cover" [src]="src" [alt]="car().make + ' ' + car().model" />
+    <img class="aspect-[16/10] object-cover" [src]="src" alt="{{ car().make }} {{ car().model }}" />
   } @else {
     <nz-flex class="aspect-[16/10]" nzJustify="center" nzAlign="center">
       <nz-empty nzNotFoundImage="simple" [nzNotFoundContent]="'no_photos' | translate" />

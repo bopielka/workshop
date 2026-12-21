@@ -15,39 +15,47 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 
+/**
+ * A listing. A draft may miss anything; what is required to publish it is in the group
+ * {@link Published}, checked by the service. The limits on the values always apply.
+ */
 public class CarDto {
 
+  /** Validation group: what a published listing needs. */
+  public interface Published {
+  }
+
   private Long id;
-  @NotBlank
+  @NotBlank(groups = Published.class)
   private String model;
-  @NotBlank
+  @NotBlank(groups = Published.class)
   private String make;
-  @NotNull
+  @NotNull(groups = Published.class)
   @Min(1886)
   private Integer yearOfProduction;
-  @NotNull
+  @NotNull(groups = Published.class)
   @PositiveOrZero
   private Integer mileage;
-  @NotNull
+  @NotNull(groups = Published.class)
   private FuelType fuelType;
-  @NotNull
+  @NotNull(groups = Published.class)
   @Positive
   private Integer power;
   /** Engine capacity in cm³. */
-  @NotNull
+  @NotNull(groups = Published.class)
   @Positive
   private Integer capacity;
   /** Null when it does not apply (a motorcycle, a quad). */
   @Min(1)
   @Max(9)
   private Integer doorCount;
-  @NotNull
+  @NotNull(groups = Published.class)
   private GearboxType gearboxType;
-  @NotNull
+  @NotNull(groups = Published.class)
   private BodyType bodyType;
-  @NotBlank
+  @NotBlank(groups = Published.class)
   private String description;
-  @NotNull
+  @NotNull(groups = Published.class)
   @PositiveOrZero
   private BigDecimal price;
   private boolean isDraft;
@@ -148,8 +156,17 @@ public class CarDto {
     return description;
   }
 
+  /**
+   * HTML from the editor; without any text (an emptied editor gives {@code
+   *
+  <p>
+   *
+  </p>
+   * }) it is null.
+   */
   public void setDescription(String description) {
-    this.description = description;
+    boolean hasText = description != null && !description.replaceAll("<[^>]*>", "").isBlank();
+    this.description = hasText ? description : null;
   }
 
   public BigDecimal getPrice() {

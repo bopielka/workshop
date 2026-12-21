@@ -6,6 +6,8 @@ import {
   keepPreviousData,
   QueryClient,
 } from '@tanstack/angular-query-experimental';
+import { TranslateService } from '@ngx-translate/core';
+import { NzMessageService } from 'ng-zorro-antd/message';
 import { CarHttpClient } from './car-http-client';
 import { CarDto } from '@/app/domain/dto/CarDto';
 import { CarRangeFilter } from '@/app/domain/dto/CarRanges';
@@ -95,9 +97,16 @@ export const injectUpdateCarMutation = () => {
 export const injectSetDraftMutation = () => {
   const api = inject(CarHttpClient);
   const client = inject(QueryClient);
+  const message = inject(NzMessageService);
+  const translate = inject(TranslateService);
   return injectMutation(() => ({
     mutationFn: ({ id, isDraft }: { id: number; isDraft: boolean }) => api.setDraft(id, isDraft),
     onSuccess: () => client.invalidateQueries({ queryKey: [CAR_QUERY_KEY] }),
+    // 400: a draft with missing data or photos cannot be published
+    onError: (error: Error) => {
+      const incomplete = error instanceof HttpErrorResponse && error.status === 400;
+      message.error(translate.instant(incomplete ? 'listing_incomplete' : 'car_saved_error'));
+    },
   }));
 };
 
