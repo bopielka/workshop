@@ -176,6 +176,8 @@ always shows only the tag. The run:
   Caddy, so changes to the `Caddyfile` apply too;
 - if the new version does not get healthy, puts back the version that ran before and fails, with
   the backend's logs in the run;
+- removes the replaced images and the oldest build cache (3 GB stay, so the next build is fast), and
+  prints the free disk space;
 - opens the site and `/api/cars/latest` from the internet;
 - only then (not for `silent`) creates the tag and a GitHub release with the changes since the
   previous one. A failed
@@ -193,7 +195,8 @@ Update by hand on the server, as `deploy` (the deploy above does the same, plus 
 cd ~/carshop && git fetch && git checkout --detach origin/main \
   && docker compose up -d --build --wait \
   && docker compose exec reverse-proxy caddy reload --config /etc/caddy/Caddyfile \
-  && docker image prune -f
+  && docker image prune -f \
+  && docker builder prune -f --max-used-space 3GB
 ```
 
 Logs:

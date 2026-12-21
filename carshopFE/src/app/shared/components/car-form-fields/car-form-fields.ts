@@ -23,6 +23,7 @@ import { NzAutocompleteModule } from 'ng-zorro-antd/auto-complete';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
 import { NzFlexDirective } from 'ng-zorro-antd/flex';
+import { HighlightsFieldComponent } from '@/app/shared/components/highlights-field/highlights-field';
 import { ImageCarouselComponent } from '@/app/shared/components/image-carousel/image-carousel';
 import { fuelTypes } from '@/app/domain/types/FuelType';
 import { gearboxTypes } from '@/app/domain/types/GearboxType';
@@ -54,6 +55,7 @@ const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024;
     NzFlexDirective,
     TranslatePipe,
     ImageCarouselComponent,
+    HighlightsFieldComponent,
     NgxEditorComponent,
     NgxEditorMenuComponent,
   ],

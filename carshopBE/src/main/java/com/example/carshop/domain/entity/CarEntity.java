@@ -5,6 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import com.example.carshop.domain.enums.BodyType;
 import com.example.carshop.domain.enums.FuelType;
 import com.example.carshop.domain.enums.GearboxType;
@@ -64,6 +67,11 @@ public class CarEntity {
 
   @Column(columnDefinition = "TEXT")
   private String description;
+
+  /** Short facts worth pointing out, e.g. "heated seats"; a PostgreSQL array. */
+  @JdbcTypeCode(SqlTypes.ARRAY)
+  @Column(nullable = false)
+  private List<String> highlights = new ArrayList<>();
 
   @Column
   private BigDecimal price;
@@ -176,6 +184,14 @@ public class CarEntity {
 
   public void setDescription(String description) {
     this.description = description;
+  }
+
+  public List<String> getHighlights() {
+    return highlights;
+  }
+
+  public void setHighlights(List<String> highlights) {
+    this.highlights = highlights;
   }
 
   public BigDecimal getPrice() {

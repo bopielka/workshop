@@ -21,6 +21,7 @@ import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
 import { NzDescriptionsModule } from 'ng-zorro-antd/descriptions';
 import { NzCardComponent } from 'ng-zorro-antd/card';
 import { NzStatisticComponent } from 'ng-zorro-antd/statistic';
+import { NzTagComponent } from 'ng-zorro-antd/tag';
 import { PageWrapperComponent } from '@/app/layout/page-wrapper/page-wrapper';
 import { ImageCarouselComponent } from '@/app/shared/components/image-carousel/image-carousel';
 import { injectCarQuery, injectSetDraftMutation } from '@/app/api/car/car-service';
@@ -49,6 +50,7 @@ import { bindPageTitle } from '@/app/shared/services/page-title.strategy';
     NzDescriptionsModule,
     NzCardComponent,
     NzStatisticComponent,
+    NzTagComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './view-car-component.html',

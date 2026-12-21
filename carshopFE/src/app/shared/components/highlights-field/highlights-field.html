@@ -1,0 +1,38 @@
+<nz-flex nzVertical nzGap="small">
+  @for (text of rows(); track $index) {
+    <nz-flex nzAlign="center" nzGap="small">
+      <input
+        #field
+        nz-input
+        nzSize="large"
+        [placeholder]="'highlight_example' | translate"
+        [attr.aria-label]="'highlights' | translate"
+        [value]="text"
+        (input)="change($index, $any($event.target).value)"
+        (keydown.enter)="$event.preventDefault(); add()"
+      />
+      <button
+        type="button"
+        nz-button
+        nzShape="circle"
+        nzDanger
+        class="shrink-0"
+        [attr.aria-label]="'remove' | translate"
+        (click)="remove($index)"
+      >
+        <nz-icon nzType="delete" />
+      </button>
+    </nz-flex>
+  }
+  <button
+    type="button"
+    nz-button
+    nzType="dashed"
+    nzBlock
+    [attr.aria-label]="'add_highlight' | translate"
+    [disabled]="!canAdd()"
+    (click)="add()"
+  >
+    <nz-icon nzType="plus" />
+  </button>
+</nz-flex>

@@ -100,6 +100,7 @@ export class EditCarFormComponent {
       doorCount: car.doorCount,
       bodyType: car.bodyType,
       gearboxType: car.gearboxType,
+      highlights: car.highlights,
       description: car.description,
       price: car.price,
       isDraft: car.isDraft,

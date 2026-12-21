@@ -18,6 +18,8 @@ export interface CarDto {
   gearboxType: GearboxType | null;
   bodyType: BodyType | null;
   description: string | null;
+  /** short facts worth pointing out, e.g. "heated seats" */
+  highlights: string[];
   price: number | null;
   isDraft: boolean;
   images: CarImageDto[];

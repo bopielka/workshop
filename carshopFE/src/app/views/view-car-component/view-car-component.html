@@ -96,20 +96,40 @@
         </nz-descriptions>
       </div>
 
-      @if (car.description) {
+      @let hasText = car.highlights.length > 0 || car.description;
+      @if (hasText) {
         <div nz-col nzXs="24" nzMd="12" nzXl="6">
-          <nz-card
-            nzSize="small"
-            [nzTitle]="'description' | translate"
-            class="[&_.ant-card-head]:bg-(--primary-2) [&_.ant-card-head-title]:font-bold"
-          >
-            <!-- HTML from the editor; Angular sanitizes it (no scripts, no event handlers) -->
-            <div class="[&>:last-child]:mb-0" [innerHTML]="car.description"></div>
-          </nz-card>
+          <nz-flex nzVertical nzGap="large">
+            @if (car.highlights.length > 0) {
+              <nz-card
+                nzSize="small"
+                [nzTitle]="'highlights' | translate"
+                class="[&_.ant-card-head]:bg-(--primary-2) [&_.ant-card-head-title]:font-bold"
+              >
+                <nz-flex nzWrap="wrap" nzGap="small">
+                  @for (highlight of car.highlights; track $index) {
+                    <nz-tag class="me-0! text-sm wrap-anywhere whitespace-normal">{{
+                      highlight
+                    }}</nz-tag>
+                  }
+                </nz-flex>
+              </nz-card>
+            }
+            @if (car.description) {
+              <nz-card
+                nzSize="small"
+                [nzTitle]="'description' | translate"
+                class="[&_.ant-card-head]:bg-(--primary-2) [&_.ant-card-head-title]:font-bold"
+              >
+                <!-- HTML from the editor; Angular sanitizes it (no scripts, no event handlers) -->
+                <div class="[&>:last-child]:mb-0" [innerHTML]="car.description"></div>
+              </nz-card>
+            }
+          </nz-flex>
         </div>
       }
 
-      <div nz-col nzXs="24" [nzXl]="car.description ? 11 : 17">
+      <div nz-col nzXs="24" [nzXl]="hasText ? 11 : 17">
         <app-image-carousel [height]="360" [fileList]="carouselFiles()" [coverUid]="coverUid()" />
       </div>
     </div>

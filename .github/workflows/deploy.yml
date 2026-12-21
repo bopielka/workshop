@@ -250,7 +250,12 @@ jobs:
             exit 1
           fi
 
-          docker image prune -f
+          # Replaced images, and the build cache beyond the newest 3 GB: it grows with every deploy, and
+          # what is left keeps the next build fast. Volumes (the database) are not touched. The new
+          # version already runs, so a failed clean-up is only a warning.
+          docker image prune -f && docker builder prune -f --max-used-space 3GB ||
+            echo "::warning::The clean-up of old images and build cache failed"
+          df -h /
           docker compose ps
           EOF
 

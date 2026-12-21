@@ -55,6 +55,8 @@ public class CarDto {
   private BodyType bodyType;
   @NotBlank(groups = Published.class)
   private String description;
+  /** Short facts worth pointing out, e.g. "heated seats"; may be empty. */
+  private List<@NotBlank String> highlights = List.of();
   @NotNull(groups = Published.class)
   @PositiveOrZero
   private BigDecimal price;
@@ -156,17 +158,18 @@ public class CarDto {
     return description;
   }
 
-  /**
-   * HTML from the editor; without any text (an emptied editor gives {@code
-   *
-  <p>
-   *
-  </p>
-   * }) it is null.
-   */
+  /** HTML from the editor. One without any text (an emptied editor gives an empty tag) is null. */
   public void setDescription(String description) {
     boolean hasText = description != null && !description.replaceAll("<[^>]*>", "").isBlank();
     this.description = hasText ? description : null;
+  }
+
+  public List<String> getHighlights() {
+    return highlights;
+  }
+
+  public void setHighlights(List<String> highlights) {
+    this.highlights = highlights == null ? List.of() : highlights;
   }
 
   public BigDecimal getPrice() {

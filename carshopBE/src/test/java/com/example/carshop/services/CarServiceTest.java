@@ -103,6 +103,7 @@ class CarServiceTest {
     Long mid = carService.saveCar(unfinished, null).getBody().getId();
     assertThat(carService.setDraft(mid, false).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     CarDto complete = draft("Mid", 2010, 120_000);
+    complete.setHighlights(List.of("Podgrzewane fotele", "Hak"));
     carService.updateCar(mid, complete, null, null);
     assertThat(carService.setDraft(mid, false).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     carService.updateCar(mid, complete, photo(), null);
@@ -127,6 +128,8 @@ class CarServiceTest {
     assertThat(visitorFinds(MAKE, null, null, null, null)).containsExactlyInAnyOrder("Old", "Mid",
         "New");
     assertThat(carService.getCarById(mid).getBody().getModel()).isEqualTo("Mid");
+    assertThat(carService.getCarById(mid).getBody().getHighlights())
+        .containsExactly("Podgrzewane fotele", "Hak");
     // the sliders span the published cars; the ranges include their ends, search ignores case
     var ranges = carService.getPublishedRanges().getBody();
     assertThat(ranges.minYear()).isLessThanOrEqualTo(2001);

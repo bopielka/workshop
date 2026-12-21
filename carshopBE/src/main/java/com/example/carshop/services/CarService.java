@@ -319,6 +319,7 @@ public class CarService {
     car.setGearboxType(dto.getGearboxType());
     car.setBodyType(dto.getBodyType());
     car.setDescription(dto.getDescription());
+    car.setHighlights(dto.getHighlights());
     car.setPrice(dto.getPrice());
     car.setDraft(dto.isDraft());
   }
@@ -342,6 +343,7 @@ public class CarService {
     dto.setGearboxType(car.getGearboxType());
     dto.setBodyType(car.getBodyType());
     dto.setDescription(car.getDescription());
+    dto.setHighlights(car.getHighlights());
     dto.setPrice(car.getPrice());
     dto.setDraft(car.isDraft());
     dto.setImages(images);

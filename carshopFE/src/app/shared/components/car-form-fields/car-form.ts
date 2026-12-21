@@ -36,6 +36,7 @@ export const createCarForm = (fb: FormBuilder): CarForm =>
     doorCount: fb.control<number | null>(null, [Validators.min(1), Validators.max(9)]),
     bodyType: fb.control<BodyType | null>(null, Validators.required),
     gearboxType: fb.control<GearboxType | null>(null, Validators.required),
+    highlights: fb.control<string[] | null>([]),
     description: fb.control<string | null>(null, requiredText),
     price: fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
     isDraft: fb.control<boolean | null>(false),
