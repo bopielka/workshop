@@ -11,6 +11,8 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
+import { NzAlertComponent } from 'ng-zorro-antd/alert';
 import { NzPaginationComponent } from 'ng-zorro-antd/pagination';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
 import { NzFlexDirective } from 'ng-zorro-antd/flex';
@@ -23,6 +25,8 @@ import { CarCardDto } from '@/app/domain/dto/CarCardDto';
   selector: 'app-cars-grid',
   imports: [
     NgTemplateOutlet,
+    TranslatePipe,
+    NzAlertComponent,
     NzPaginationComponent,
     NzSpinComponent,
     NzFlexDirective,
@@ -37,6 +41,7 @@ import { CarCardDto } from '@/app/domain/dto/CarCardDto';
 export class CarsGridComponent {
   cars = input.required<CarCardDto[]>();
   isLoading = input<boolean>(false);
+  isError = input<boolean>(false);
   totalRecordCount = input<number>(0);
   pageSize = input<number>(10);
   currentPage = input<number>(1);

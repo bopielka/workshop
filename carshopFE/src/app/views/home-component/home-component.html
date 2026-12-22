@@ -1,6 +1,9 @@
 <app-page-wrapper [title]="'main_page' | translate">
   <app-contact-pill actions />
   <nz-flex nzVertical nzGap="large">
+    @if (!cars) {
+      <nz-alert nzType="error" nzShowIcon [nzMessage]="'cars_load_error' | translate" />
+    }
     <div nz-row nzJustify="center" [nzGutter]="[16, 16]">
       @for (car of cars; track car.id) {
         <div nz-col nzXs="24" nzSm="12" nzLg="8" nzXl="6">

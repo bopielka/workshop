@@ -7,3 +7,4 @@ certs/localhost-key.pem
 
 carshopBE/src/main/resources/application-local.properties
 /.idea
+.DS_Store

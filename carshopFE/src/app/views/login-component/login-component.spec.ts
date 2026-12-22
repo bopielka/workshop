@@ -44,6 +44,15 @@ describe('LoginComponent', () => {
     expect(page.querySelector<HTMLInputElement>('#password')!.value).toBe('');
     expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2F%2Fevil.example');
 
+    // too many of them
+    type('password', 'wrong again');
+    submit();
+    http.expectOne('/api/auth/login').flush(null, { status: 429, statusText: 'Too Many Requests' });
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(page.querySelector('nz-alert')?.textContent).toContain('login_blocked');
+    });
+
     type('password', 'right');
     submit();
     const login = http.expectOne('/api/auth/login');

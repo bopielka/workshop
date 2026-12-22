@@ -98,7 +98,9 @@ chmod 600 .env
 nano .env
 ```
 
-- Set **new** passwords (`openssl rand -base64 24`), not the ones from your local `.env`.
+- Set **new** passwords (`openssl rand -base64 24`), not the ones from your local `.env`; also
+  replace the administrator's `admin` / `admin` (at least 12 characters, or the backend does not
+  start).
 - Uncomment the two server lines at the end and set your domain:
 
   ```dotenv
@@ -188,6 +190,9 @@ Only the newest commit of `main` can be deployed. To undo a release, `git revert
 deploy again.
 
 ## Day-to-day
+
+Locked out after 5 failed logins (the page says to wait 15 minutes)? Wait, or restart the backend,
+which forgets them: `docker compose restart carshop-backend`.
 
 Update by hand on the server, as `deploy` (the deploy above does the same, plus the CI check and the rollback):
 

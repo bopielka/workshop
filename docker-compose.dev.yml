@@ -4,7 +4,7 @@
 #                          IDE's database tools
 #   carshop-backend  8080  `npm start` (start.sh --frontend-dev) sends /api here
 #   reverse-proxy          reaches a backend running on this machine (start.sh --backend-dev)
-# The administrator's login is admin / admin here, whatever .env says.
+# The administrator's password from .env may be short here (admin).
 services:
   carshop-db:
     ports:
@@ -14,8 +14,6 @@ services:
     ports:
       - "127.0.0.1:8080:${SERVER_PORT:-8080}"
     environment:
-      - ADMIN_USERNAME=admin
-      - ADMIN_PASSWORD=admin
       - APP_ADMIN_ALLOWWEAKPASSWORD=true
 
   reverse-proxy:

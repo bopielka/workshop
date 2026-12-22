@@ -1,6 +1,7 @@
 package com.example.carshop.services;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -17,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -72,19 +74,18 @@ public class CarService {
   @Transactional
   public ResponseEntity<CarDto> saveCar(CarDto carDto, List<MultipartFile> images) {
     List<MultipartFile> files = images == null ? List.of() : images;
-    if (!files.stream().allMatch(CarService::isValidImage)
-        || !(carDto.isDraft() || isComplete(carDto, !files.isEmpty()))) {
+    if (!(carDto.isDraft() || isComplete(carDto, !files.isEmpty()))) {
       return ResponseEntity.badRequest().build();
     }
-    try {
-      CarEntity car = toEntity(carDto);
-      for (CarImageEntity image : toImageEntities(files, true)) {
-        car.addImage(image);
-      }
-      return ResponseEntity.status(HttpStatus.CREATED).body(toDto(carRepository.save(car)));
-    } catch (IOException e) {
-      return unreadableUpload(e);
+    Optional<List<CarImageEntity>> photos = toImageEntities(files);
+    if (photos.isEmpty()) {
+      return ResponseEntity.badRequest().build();
     }
+    CarEntity car = new CarEntity();
+    applyFields(carDto, car);
+    carRepository.save(car);
+    addImages(car, photos.get(), true);
+    return ResponseEntity.status(HttpStatus.CREATED).body(toDtoWithImages(car));
   }
 
   @Transactional(readOnly = true)
@@ -103,11 +104,7 @@ public class CarService {
   /** Published cars matching the filter, as one WHERE clause in the database. */
   private static BooleanBuilder published(CarFilter filter) {
     QCarEntity car = QCarEntity.carEntity;
-    var where = new BooleanBuilder(car.isDraft.isFalse());
-    if (filter.search() != null && !filter.search().isBlank()) {
-      where.and(car.make.containsIgnoreCase(filter.search())
-          .or(car.model.containsIgnoreCase(filter.search())));
-    }
+    BooleanBuilder where = matching(filter.search()).and(car.isDraft.isFalse());
     if (filter.yearFrom() != null) {
       where.and(car.yearOfProduction.goe(filter.yearFrom()));
     }
@@ -123,13 +120,22 @@ public class CarService {
     return where;
   }
 
+  /** Cars with the text in the make or the model; all of them without a text. */
+  private static BooleanBuilder matching(String search) {
+    QCarEntity car = QCarEntity.carEntity;
+    var where = new BooleanBuilder();
+    if (search != null && !search.isBlank()) {
+      where.and(car.make.containsIgnoreCase(search).or(car.model.containsIgnoreCase(search)));
+    }
+    return where;
+  }
+
   @Transactional(readOnly = true)
   public ResponseEntity<PaginatedResponse<CarDto>> getCarsPageForManage(int page, int size,
       String search) {
     var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
-    var result = (search == null || search.isBlank()) ? carRepository.findAll(pageable)
-        : carRepository.searchAll(search, pageable);
-    return ResponseEntity.ok(PaginatedResponse.from(toDtoPage(result)));
+    return ResponseEntity
+        .ok(PaginatedResponse.from(toDtoPage(carRepository.findAll(matching(search), pageable))));
   }
 
   /** Drafts are visible only to managers; for everyone else they do not exist (404). */
@@ -145,47 +151,43 @@ public class CarService {
    * 404 for a missing car; 400 when the kept images are not the car's, for a new photo that is not
    * a PNG / JPEG / WebP, or for missing data or photos unless it is a draft. Everything is checked
    * and read before the first write, so a refused update changes nothing.
+   *
+   * @param newMainImage
+   *          the first new photo is the main one, not the first kept one
    */
   @Transactional
   public ResponseEntity<CarDto> updateCar(Long id, CarDto carDto, List<MultipartFile> newImages,
-      String keepImageIdsParam) {
-    if (!carRepository.existsById(id)) {
+      String keepImageIdsParam, boolean newMainImage) {
+    Optional<CarEntity> found = carRepository.findById(id);
+    if (found.isEmpty()) {
       return ResponseEntity.notFound().build();
     }
     Optional<List<Long>> parsedKeepIds = parseIds(keepImageIdsParam);
     List<MultipartFile> files = newImages == null ? List.of() : newImages;
-    if (parsedKeepIds.isEmpty()
-        || !new HashSet<>(carImageRepository.findIdsByCarId(id)).containsAll(parsedKeepIds.get())
-        || !files.stream().allMatch(CarService::isValidImage) || !(carDto.isDraft()
+    Set<Long> removedIds = new HashSet<>(carImageRepository.findIdsByCarId(id));
+    if (parsedKeepIds.isEmpty() || !removedIds.containsAll(parsedKeepIds.get())
+        || !(carDto.isDraft()
             || isComplete(carDto, !parsedKeepIds.get().isEmpty() || !files.isEmpty()))) {
       return ResponseEntity.badRequest().build();
     }
-    List<Long> keepIds = parsedKeepIds.get();
-    List<CarImageEntity> addedImages;
-    try {
-      addedImages = toImageEntities(files, keepIds.isEmpty());
-    } catch (IOException e) {
-      return unreadableUpload(e);
+    Optional<List<CarImageEntity>> photos = toImageEntities(files);
+    if (photos.isEmpty()) {
+      return ResponseEntity.badRequest().build();
     }
 
-    // Phase 1: update isMain via direct SQL before loading the image collection,
-    // so Hibernate sees the correct state when it lazy-loads images below.
-    carImageRepository.clearMainForCar(id);
-    if (!keepIds.isEmpty()) {
-      carImageRepository.setAsMain(keepIds.getFirst());
-    }
-
-    // Phase 2: entity operations (Hibernate will lazy-load images fresh from DB,
-    // picking up the isMain values set above — no dirty-check conflict).
-    CarEntity car = carRepository.findById(id).orElseThrow();
-
+    CarEntity car = found.get();
     applyFields(carDto, car);
 
-    Set<Long> keepIdsSet = new HashSet<>(keepIds);
-    car.getImages().removeIf(img -> !keepIdsSet.contains(img.getId()));
-    addedImages.forEach(car::addImage);
-
-    return ResponseEntity.ok(toDto(carRepository.save(car)));
+    List<Long> keepIds = parsedKeepIds.get();
+    keepIds.forEach(removedIds::remove);
+    carImageRepository.deleteAllByIdInBatch(removedIds);
+    carImageRepository.clearMainForCar(id);
+    boolean newIsMain = keepIds.isEmpty() || (newMainImage && !files.isEmpty());
+    if (!newIsMain) {
+      carImageRepository.setAsMain(keepIds.getFirst());
+    }
+    addImages(car, photos.get(), newIsMain);
+    return ResponseEntity.ok(toDtoWithImages(car));
   }
 
   /**
@@ -223,21 +225,19 @@ public class CarService {
         cars.stream().map(car -> toDto(car, images.getOrDefault(car.getId(), List.of()))).toList());
   }
 
-  /** The photo's bytes with its content type, or 404. */
+  /**
+   * The photo's bytes with its content type, kept by the browser (a photo never changes); 404 also
+   * for a photo of a draft, unless a manager asks.
+   */
   @Transactional(readOnly = true)
   public ResponseEntity<byte[]> getImage(Long imageId) {
+    boolean includeDrafts = securityService.isManager();
     return carImageRepository.findById(imageId)
+        .filter(image -> includeDrafts || !image.getCar().isDraft())
         .map(image -> ResponseEntity.ok()
+            .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable())
             .contentType(MediaType.parseMediaType(image.getContentType())).body(image.getData()))
         .orElseGet(() -> ResponseEntity.notFound().build());
-  }
-
-  /**
-   * An uploaded photo that cannot be read (e.g. the upload was cut off): the request is refused.
-   */
-  private static <T> ResponseEntity<T> unreadableUpload(IOException e) {
-    LOG.warn("Unreadable upload: {}", e.getMessage());
-    return ResponseEntity.badRequest().build();
   }
 
   private CarDto toDtoWithImages(CarEntity car) {
@@ -256,7 +256,7 @@ public class CarService {
     }
     List<Long> carIds = cars.stream().map(CarEntity::getId).toList();
     return carImageRepository.findMetadataByCarIds(carIds).stream().collect(Collectors.groupingBy(
-        CarImageMetadata::carId, Collectors.mapping(this::metadataToDto, Collectors.toList())));
+        CarImageMetadata::carId, Collectors.mapping(CarService::toImageDto, Collectors.toList())));
   }
 
   /** Empty for an id that is not a number. */
@@ -277,31 +277,46 @@ public class CarService {
     return hasImages && validator.validate(car, CarDto.Published.class).isEmpty();
   }
 
-  private static boolean isValidImage(MultipartFile file) {
-    return file.getContentType() != null && ALLOWED_IMAGE_TYPES.contains(file.getContentType())
-        && !file.isEmpty();
-  }
-
-  /** The photos as entities; the first one is the main photo when {@code firstIsMain}. */
-  private static List<CarImageEntity> toImageEntities(List<MultipartFile> files,
-      boolean firstIsMain) throws IOException {
+  /**
+   * The photos as {@link PhotoScaler} makes them; empty when one of them is not a PNG / JPEG / WebP
+   * image.
+   */
+  private static Optional<List<CarImageEntity>> toImageEntities(List<MultipartFile> files) {
     List<CarImageEntity> images = new ArrayList<>();
     for (MultipartFile file : files) {
+      Optional<byte[]> jpeg = readPhoto(file);
+      if (jpeg.isEmpty()) {
+        return Optional.empty();
+      }
       CarImageEntity image = new CarImageEntity();
       image.setFilename(Objects.requireNonNullElse(file.getOriginalFilename(), "image"));
-      image.setContentType(file.getContentType());
-      image.setSize(file.getSize());
-      image.setData(file.getBytes());
-      image.setMain(firstIsMain && images.isEmpty());
+      image.setContentType(MediaType.IMAGE_JPEG_VALUE);
+      image.setSize(jpeg.get().length);
+      image.setData(jpeg.get());
       images.add(image);
     }
-    return images;
+    return Optional.of(images);
   }
 
-  private CarEntity toEntity(CarDto dto) {
-    CarEntity car = new CarEntity();
-    applyFields(dto, car);
-    return car;
+  private static Optional<byte[]> readPhoto(MultipartFile file) {
+    if (file.getContentType() == null || !ALLOWED_IMAGE_TYPES.contains(file.getContentType())) {
+      return Optional.empty();
+    }
+    try {
+      return PhotoScaler.scale(file.getBytes());
+    } catch (IOException e) {
+      LOG.warn("Unreadable upload: {}", e.getMessage());
+      return Optional.empty();
+    }
+  }
+
+  /** Adds the photos to a saved car; the first one is its main photo when {@code firstIsMain}. */
+  private void addImages(CarEntity car, List<CarImageEntity> images, boolean firstIsMain) {
+    images.forEach(image -> image.setCar(car));
+    if (firstIsMain && !images.isEmpty()) {
+      images.getFirst().setMain(true);
+    }
+    carImageRepository.saveAll(images);
   }
 
   /**
@@ -324,12 +339,7 @@ public class CarService {
     car.setDraft(dto.isDraft());
   }
 
-  /** For a car whose images are already loaded (right after create / update). */
-  private CarDto toDto(CarEntity car) {
-    return toDto(car, car.getImages().stream().map(this::toImageDto).toList());
-  }
-
-  private CarDto toDto(CarEntity car, List<CarImageDto> images) {
+  private static CarDto toDto(CarEntity car, List<CarImageDto> images) {
     CarDto dto = new CarDto();
     dto.setId(car.getId());
     dto.setModel(car.getModel());
@@ -350,17 +360,7 @@ public class CarService {
     return dto;
   }
 
-  private CarImageDto toImageDto(CarImageEntity image) {
-    CarImageDto dto = new CarImageDto();
-    dto.setId(image.getId());
-    dto.setFilename(image.getFilename());
-    dto.setContentType(image.getContentType());
-    dto.setSize(image.getSize());
-    dto.setMain(image.isMain());
-    return dto;
-  }
-
-  private CarImageDto metadataToDto(CarImageMetadata image) {
+  private static CarImageDto toImageDto(CarImageMetadata image) {
     CarImageDto dto = new CarImageDto();
     dto.setId(image.id());
     dto.setFilename(image.filename());

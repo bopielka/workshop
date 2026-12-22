@@ -4,6 +4,7 @@
     nz-input
     nzSize="large"
     [placeholder]="placeholder() || translateService.instant('search_placeholder')"
+    [attr.aria-label]="placeholder() || translateService.instant('search_placeholder')"
     (input)="onInput($any($event.target).value)"
   />
 </nz-input-wrapper>

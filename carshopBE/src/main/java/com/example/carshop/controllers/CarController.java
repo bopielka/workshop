@@ -26,6 +26,8 @@ import com.example.carshop.security.Roles;
 import com.example.carshop.services.CarService;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 /** Maps the requests; the responses, statuses included, come from {@link CarService}. */
 @RestController
@@ -48,8 +50,8 @@ public class CarController {
   /** Published cars; the filter's parameters: see {@link CarFilter}. */
   @GetMapping
   public ResponseEntity<PaginatedResponse<CarDto>> getCars(
-      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size,
-      CarFilter filter) {
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "12") @Min(1) @Max(100) int size, CarFilter filter) {
     return carService.getCarsPage(page, size, filter);
   }
 
@@ -61,7 +63,8 @@ public class CarController {
   @RequiresRole(Roles.MANAGE_CARS)
   @GetMapping("/manage")
   public ResponseEntity<PaginatedResponse<CarDto>> getCarsForManage(
-      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "12") @Min(1) @Max(100) int size,
       @RequestParam(defaultValue = "") String search) {
     return carService.getCarsPageForManage(page, size, search);
   }
@@ -76,8 +79,9 @@ public class CarController {
   public ResponseEntity<CarDto> updateCar(@PathVariable Long id,
       @Valid @RequestPart("car") CarDto carDto,
       @RequestPart(value = "newImages", required = false) List<MultipartFile> newImages,
-      @RequestPart(value = "keepImageIds", required = false) String keepImageIds) {
-    return carService.updateCar(id, carDto, newImages, keepImageIds);
+      @RequestPart(value = "keepImageIds", required = false) String keepImageIds,
+      @RequestParam(defaultValue = "false") boolean newMainImage) {
+    return carService.updateCar(id, carDto, newImages, keepImageIds, newMainImage);
   }
 
   /** Publishes a draft or takes a listing back to drafts, without touching anything else. */

@@ -44,6 +44,11 @@
                   "maximumError": "8kB"
                 }
               ],
+              "optimization": {
+                "scripts": true,
+                "styles": { "minify": true, "inlineCritical": false },
+                "fonts": true
+              },
               "outputHashing": "all"
             },
             "development": {
@@ -79,7 +84,7 @@
               "buildTarget": "carshopFE:build:development",
               "port": 4200,
               "ssl": false,
-              "proxyConfig": "proxy.conf.local.json"
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development",

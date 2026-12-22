@@ -6,6 +6,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { NzHeaderComponent } from 'ng-zorro-antd/layout';
 import { NzFlexDirective } from 'ng-zorro-antd/flex';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
+import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzDrawerComponent, NzDrawerContentDirective } from 'ng-zorro-antd/drawer';
@@ -38,6 +39,7 @@ export class NavbarComponent {
   protected authService = inject(AuthService);
   protected translate = inject(TranslateService);
   private router = inject(Router);
+  private message = inject(NzMessageService);
 
   protected get otherLang(): string {
     return this.translate.currentLang() === 'pl' ? 'English' : 'Polski';
@@ -60,7 +62,12 @@ export class NavbarComponent {
   }
 
   protected async logout(): Promise<void> {
-    await this.authService.logout();
+    try {
+      await this.authService.logout();
+    } catch {
+      this.message.error(this.translate.instant('logout_error'));
+      return;
+    }
     await this.router.navigate(['/home']);
   }
 }

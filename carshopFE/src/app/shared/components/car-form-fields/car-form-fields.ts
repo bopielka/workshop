@@ -34,6 +34,7 @@ import { CarForm } from './car-form';
 
 /** Keep in sync with spring.servlet.multipart.max-file-size in the backend. */
 const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024;
+const MAX_PHOTOS = 8;
 
 @Component({
   selector: 'app-car-form-fields',
@@ -73,6 +74,7 @@ export class CarFormFieldsComponent implements OnInit {
     ['bullet_list', 'ordered_list'],
   ];
 
+  protected readonly maxPhotos = MAX_PHOTOS;
   protected fuelTypes = fuelTypes;
   protected gearboxTypes = gearboxTypes;
 
@@ -87,9 +89,10 @@ export class CarFormFieldsComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.form().controls.make.valueChanges.subscribe((value) => {
-      this.updateAvailableModels(value ?? '');
-    });
+    // the make may be filled in already (an edited car)
+    const make = this.form().controls.make;
+    this.updateAvailableModels(make.value ?? '');
+    make.valueChanges.subscribe((value) => this.updateAvailableModels(value ?? ''));
   }
 
   private updateAvailableModels(make: string): void {
@@ -100,7 +103,6 @@ export class CarFormFieldsComponent implements OnInit {
   protected onMakeInput(value: string): void {
     const v = value.toLowerCase();
     this.makeSuggestions = v ? CAR_MAKES.filter((m) => m.toLowerCase().includes(v)) : [];
-    this.updateAvailableModels(value);
   }
 
   protected onModelInput(value: string): void {
@@ -117,8 +119,15 @@ export class CarFormFieldsComponent implements OnInit {
     );
   }
 
-  beforeUpload = (file: NzUploadFile): boolean => {
+  beforeUpload = (file: NzUploadFile, chosen: NzUploadFile[]): boolean => {
     const rawFile = file as unknown as File;
+    if (this.fileList().length >= MAX_PHOTOS) {
+      // many can be chosen at once: said once, at the last one
+      if (file === chosen.at(-1)) {
+        this.message.error(this.translateService.instant('too_many_photos', { max: MAX_PHOTOS }));
+      }
+      return false;
+    }
     if (rawFile.size > MAX_PHOTO_SIZE_BYTES) {
       this.message.error(this.translateService.instant('photo_too_large', { name: rawFile.name }));
       return false;

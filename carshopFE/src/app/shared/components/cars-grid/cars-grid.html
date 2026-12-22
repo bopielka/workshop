@@ -34,6 +34,8 @@
     <nz-flex nzJustify="center">
       <nz-spin nzSimple nzSize="large" />
     </nz-flex>
+  } @else if (isError()) {
+    <nz-alert nzType="error" nzShowIcon [nzMessage]="'cars_load_error' | translate" />
   } @else {
     <div nz-row nzJustify="center" [nzGutter]="[16, 16]">
       @for (car of cars(); track car.id) {

@@ -1,6 +1,12 @@
 <ng-template #msgTpl>
   {{ msg.msgText() }}
-  <button nz-button nzType="text" nzSize="small" (click)="msg.dismiss()">
+  <button
+    nz-button
+    nzType="text"
+    nzSize="small"
+    (click)="msg.dismiss()"
+    [attr.aria-label]="'close' | translate"
+  >
     <nz-icon nzType="close" />
   </button>
 </ng-template>
@@ -9,6 +15,8 @@
   <nz-flex nzJustify="center">
     <nz-spin nzSimple nzSize="large" />
   </nz-flex>
+} @else if (carQuery.isLoadingError()) {
+  <nz-alert nzType="error" nzShowIcon [nzMessage]="'car_load_error' | translate" />
 } @else {
   <nz-flex nzVertical nzGap="middle">
     <form nz-form nzLayout="vertical" [formGroup]="carDetailsForm">

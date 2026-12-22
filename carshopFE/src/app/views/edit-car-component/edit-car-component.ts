@@ -10,6 +10,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NZ_MODAL_DATA, NzModalModule, NzModalRef } from 'ng-zorro-antd/modal';
 import { NzUploadFile } from 'ng-zorro-antd/upload';
+import { NzAlertComponent } from 'ng-zorro-antd/alert';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
@@ -17,7 +18,7 @@ import { NzFlexDirective } from 'ng-zorro-antd/flex';
 import { NzFormDirective } from 'ng-zorro-antd/form';
 import { CarDto } from '@/app/domain/dto/CarDto';
 import { injectCarQuery, injectUpdateCarMutation } from '@/app/api/car/car-service';
-import { carImageUrl } from '@/app/api/car/car-http-client';
+import { carPhotos, mainPhotoUid } from '@/app/shared/components/image-carousel/car-photos';
 import { MessageService } from '@/app/shared/services/message.service';
 import { SavingOverlayComponent } from '@/app/shared/components/saving-overlay/saving-overlay';
 import { CarFormFieldsComponent } from '@/app/shared/components/car-form-fields/car-form-fields';
@@ -35,6 +36,7 @@ import { Role } from '@/app/domain/enums/Role';
     ReactiveFormsModule,
     TranslatePipe,
     NzModalModule,
+    NzAlertComponent,
     NzButtonComponent,
     NzIconDirective,
     NzSpinComponent,
@@ -105,31 +107,22 @@ export class EditCarFormComponent {
       price: car.price,
       isDraft: car.isDraft,
     });
-    const main = car.images.find((img) => img.isMain);
-    const rest = car.images.filter((img) => !img.isMain);
-    const sorted = main ? [main, ...rest] : car.images;
-    this.fileList = sorted.map((img) => ({
-      uid: String(img.id),
-      name: img.filename,
-      url: carImageUrl(img.id),
-      status: 'done' as const,
-      percent: 100,
-    }));
-    this.coverUid = main ? String(main.id) : null;
+    this.fileList = carPhotos(car);
+    this.coverUid = mainPhotoUid(car);
   }
 
   close(): void {
     this.modalRef.close();
   }
 
+  /** Saves the form and publishes the draft, or takes the listing back to drafts. */
   toggleDraft(): void {
-    const current = this.carDetailsForm.getRawValue().isDraft;
-    this.carDetailsForm.patchValue({ isDraft: !current });
-    this.submitForm();
+    this.submitForm(!this.carDetailsForm.getRawValue().isDraft);
   }
 
-  submitForm(): void {
-    if (!this.canSave) return;
+  submitForm(isDraft = !!this.carDetailsForm.getRawValue().isDraft): void {
+    if (!(isDraft ? this.isDraftValid : this.isFormValid) || this.updateMutation.isPending())
+      return;
 
     const { id, ...carFields } = this.carDetailsForm.getRawValue();
 
@@ -141,7 +134,13 @@ export class EditCarFormComponent {
     const newImages = sorted.filter((f) => !!f.originFileObj).map((f) => f.originFileObj as File);
 
     this.updateMutation.mutate(
-      { id: id!, car: carFields as Omit<CarDto, 'id' | 'images'>, keepImageIds, newImages },
+      {
+        id: id!,
+        car: { ...(carFields as Omit<CarDto, 'id' | 'images'>), isDraft },
+        keepImageIds,
+        newImages,
+        newMainImage: !!sorted[0]?.originFileObj,
+      },
       {
         onSuccess: () => {
           this.msg.success('car_saved_success', this.msgTpl);

@@ -59,49 +59,54 @@ export const injectCarQuery = (id: () => number) => {
     queryKey: [CAR_QUERY_KEY, id()],
     queryFn: () => api.getCarById(id()),
     enabled: !!id(),
-    // a missing car (or a draft for non-managers) will not appear on retry
-    retry: (failureCount: number, error: Error) =>
-      !(error instanceof HttpErrorResponse && error.status === 404) && failureCount < 3,
   }));
+};
+
+/** After a change everything about cars is read again. */
+const injectRefreshCars = () => {
+  const client = inject(QueryClient);
+  return () => client.invalidateQueries({ queryKey: [CAR_QUERY_KEY] });
 };
 
 export const injectCreateCarMutation = () => {
   const api = inject(CarHttpClient);
-  const client = inject(QueryClient);
+  const refreshCars = injectRefreshCars();
   return injectMutation(() => ({
     mutationFn: ({ car, images }: { car: Omit<CarDto, 'id' | 'images'>; images: File[] }) =>
       api.createCar(car, images),
-    onSuccess: () => client.invalidateQueries({ queryKey: [CAR_QUERY_KEY] }),
+    onSuccess: refreshCars,
   }));
 };
 
 export const injectUpdateCarMutation = () => {
   const api = inject(CarHttpClient);
-  const client = inject(QueryClient);
+  const refreshCars = injectRefreshCars();
   return injectMutation(() => ({
     mutationFn: ({
       id,
       car,
       keepImageIds,
       newImages,
+      newMainImage,
     }: {
       id: number;
       car: Omit<CarDto, 'id' | 'images'>;
       keepImageIds: number[];
       newImages: File[];
-    }) => api.updateCar(id, car, keepImageIds, newImages),
-    onSuccess: () => client.invalidateQueries({ queryKey: [CAR_QUERY_KEY] }),
+      newMainImage: boolean;
+    }) => api.updateCar(id, car, keepImageIds, newImages, newMainImage),
+    onSuccess: refreshCars,
   }));
 };
 
 export const injectSetDraftMutation = () => {
   const api = inject(CarHttpClient);
-  const client = inject(QueryClient);
+  const refreshCars = injectRefreshCars();
   const message = inject(NzMessageService);
   const translate = inject(TranslateService);
   return injectMutation(() => ({
     mutationFn: ({ id, isDraft }: { id: number; isDraft: boolean }) => api.setDraft(id, isDraft),
-    onSuccess: () => client.invalidateQueries({ queryKey: [CAR_QUERY_KEY] }),
+    onSuccess: refreshCars,
     // 400: a draft with missing data or photos cannot be published
     onError: (error: Error) => {
       const incomplete = error instanceof HttpErrorResponse && error.status === 400;
@@ -112,9 +117,14 @@ export const injectSetDraftMutation = () => {
 
 export const injectDeleteCarMutation = () => {
   const api = inject(CarHttpClient);
-  const client = inject(QueryClient);
+  const refreshCars = injectRefreshCars();
+  const message = inject(NzMessageService);
+  const translate = inject(TranslateService);
   return injectMutation(() => ({
     mutationFn: (id: number) => api.deleteCar(id),
-    onSuccess: () => client.invalidateQueries({ queryKey: [CAR_QUERY_KEY] }),
+    onSuccess: refreshCars,
+    onError: () => {
+      message.error(translate.instant('car_deleted_error'));
+    },
   }));
 };

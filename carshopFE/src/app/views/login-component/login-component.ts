@@ -25,6 +25,9 @@ import { AuthService } from '@/app/shared/services/auth.service';
 
 const DEFAULT_TARGET = '/manage-cars';
 
+/** The texts for a wrong username or password, and for too many of them. */
+const FAILED: Record<number, string> = { 401: 'login_failed', 429: 'login_blocked' };
+
 @Component({
   selector: 'app-login-component',
   imports: [
@@ -74,8 +77,8 @@ export class LoginComponent {
       await this.auth.login(username, password);
       await this.router.navigateByUrl(this.target());
     } catch (e) {
-      const wrongCredentials = e instanceof HttpErrorResponse && e.status === 401;
-      this.error.set(wrongCredentials ? 'login_failed' : 'login_error');
+      const status = e instanceof HttpErrorResponse ? e.status : 0;
+      this.error.set(FAILED[status] ?? 'login_error');
       this.form.controls.password.reset();
     } finally {
       this.pending.set(false);

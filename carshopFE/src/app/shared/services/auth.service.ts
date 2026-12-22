@@ -39,12 +39,10 @@ export class AuthService {
     await this.refresh();
   }
 
+  /** Rejects when the backend did not end the session: the administrator is still logged in. */
   async logout(): Promise<void> {
-    try {
-      await firstValueFrom(this.http.post<void>(`${BASE}/logout`, null));
-    } finally {
-      this.user.set(null);
-    }
+    await firstValueFrom(this.http.post<void>(`${BASE}/logout`, null));
+    this.user.set(null);
   }
 
   /** The backend no longer knows the session (it expired or the backend restarted). */

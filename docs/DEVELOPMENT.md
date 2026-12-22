@@ -37,7 +37,7 @@ yourself.
 | ------------------------------------ | --------------------------------------------------------------------- |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | any database user and password (the backend uses the same account)    |
 | `POSTGRES_DB`                        | database name, e.g. `carshop`                                         |
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD`   | only for a server (at least 12 characters); `./start.sh` uses admin / admin |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD`   | the login to the management; keep `admin` / `admin` locally            |
 | `Backend / Spring`, `Flyway`         | keep the defaults                                                     |
 | `COMPOSE_FILE`, `SITE_ADDRESS`       | leave commented out locally; only for a server                         |
 
@@ -79,7 +79,7 @@ files are git-ignored.
 ```
 
 Then open <https://localhost:8443>. "Zaloguj się" opens the login page; log in with
-**admin** / **admin** (set in `docker-compose.dev.yml`, only for this computer). Sample cars: [Sample data](#sample-data).
+**admin** / **admin** (from `.env`). Sample cars: [Sample data](#sample-data).
 
 `./start.sh` always starts from scratch: it stops and removes the containers of an earlier start,
 the images built from the Dockerfiles and the volumes (without `--keep-data` also the database),
@@ -150,6 +150,7 @@ IntelliJ's *Database* tool window can use it too. `./restart.sh` works on the co
    - `spring.datasource.url` to `jdbc:postgresql://localhost:5432/<POSTGRES_DB>`
    - `spring.datasource.username` / `spring.datasource.password` to `POSTGRES_USER` /
      `POSTGRES_PASSWORD` from `.env`
+   - keep the rest: the administrator's login comes from `.env`, the same as with `./start.sh`
 
 2. Start the application with the `local` profile:
 
@@ -175,7 +176,7 @@ npm start              # https://localhost:8443, uses the certificates from ../c
 npm run start:local    # or: http://localhost:4200, no certificates needed
 ```
 
-Both proxy `/api` → `localhost:8080` (`proxy.conf*.json`): your local backend, or the backend
+Both proxy `/api` → `localhost:8080` (`proxy.conf.json`): your local backend, or the backend
 container, which `./start.sh` publishes there.
 
 Locally the session cookie has no `Secure` flag, because the dev server talks to the backend over
@@ -222,7 +223,7 @@ SPRING_PROFILES_ACTIVE=local mvn verify  # tests + spotless:check + Checkstyle
 
 Tests check whole workflows, not single small behaviours (see [CLAUDE.md](../CLAUDE.md)). The controller
 tests (login, who may change listings) run without a database. `CarServiceTest` (a listing from draft
-to published and found by visitors) starts the whole application against the database from
+to published and found by visitors, its photos) starts the whole application against the database from
 `./start.sh` with the `local` profile; its changes are rolled back.
 
 GitHub Actions checks both apps on every push: the backend with `mvn verify` (tests with a throwaway

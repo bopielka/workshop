@@ -1,13 +1,21 @@
 package com.example.carshop.services;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.Base64;
 import java.util.List;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -17,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.example.carshop.domain.dto.CarDto;
 import com.example.carshop.domain.dto.CarFilter;
+import com.example.carshop.domain.dto.CarImageDto;
 import com.example.carshop.domain.enums.BodyType;
 import com.example.carshop.domain.enums.FuelType;
 import com.example.carshop.domain.enums.GearboxType;
@@ -70,7 +79,8 @@ class CarServiceTest {
   }
 
   private static List<MultipartFile> photo() {
-    return List.of(new MockMultipartFile("images", "car.webp", "image/webp", new byte[] { 1 }));
+    return List.of(new MockMultipartFile("images", "car.webp", "image/webp",
+        Base64.getDecoder().decode("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA")));
   }
 
   private Long addDraft(String model, int year, int mileage) {
@@ -83,6 +93,30 @@ class CarServiceTest {
     return carService
         .getCarsPage(0, 50, new CarFilter(search, yearFrom, yearTo, mileageFrom, mileageTo))
         .getBody().resources().stream().map(CarDto::getModel).toList();
+  }
+
+  private static MultipartFile png(int width, int height) throws IOException {
+    ByteArrayOutputStream file = new ByteArrayOutputStream();
+    ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "png", file);
+    return new MockMultipartFile("images", "car.png", "image/png", file.toByteArray());
+  }
+
+  /** Width and height of the photo as visitors download it. */
+  private List<Integer> downloadedSize(Long imageId) throws IOException {
+    var response = carService.getImage(imageId);
+    assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.IMAGE_JPEG);
+    BufferedImage image = ImageIO.read(new ByteArrayInputStream(response.getBody()));
+    return List.of(image.getWidth(), image.getHeight());
+  }
+
+  private static List<Long> imageIds(CarDto car) {
+    return car.getImages().stream().map(CarImageDto::getId).toList();
+  }
+
+  private static Long mainImageId(CarDto car) {
+    List<CarImageDto> main = car.getImages().stream().filter(CarImageDto::isMain).toList();
+    assertThat(main).hasSize(1);
+    return main.getFirst().getId();
   }
 
   private void assertHiddenFromVisitors(Long id) {
@@ -104,9 +138,9 @@ class CarServiceTest {
     assertThat(carService.setDraft(mid, false).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     CarDto complete = draft("Mid", 2010, 120_000);
     complete.setHighlights(List.of("Podgrzewane fotele", "Hak"));
-    carService.updateCar(mid, complete, null, null);
+    carService.updateCar(mid, complete, null, null, false);
     assertThat(carService.setDraft(mid, false).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    carService.updateCar(mid, complete, photo(), null);
+    carService.updateCar(mid, complete, photo(), null, false);
     Long fresh = addDraft("New", 2020, 30_000);
 
     // drafts are the manager's: visitors neither list nor open them
@@ -115,13 +149,17 @@ class CarServiceTest {
     assertHiddenFromVisitors(mid);
     asManager();
     assertThat(carService.getCarById(mid).getBody().isDraft()).isTrue();
+    assertThat(carService.getCarsPageForManage(0, 50, MAKE.toUpperCase()).getBody().resources())
+        .extracting(CarDto::getId).containsExactly(fresh, mid, old);
+    assertThat(carService.getCarsPageForManage(0, 50, "").getBody().resources())
+        .extracting(CarDto::getId).contains(fresh, mid, old);
 
     for (Long id : List.of(old, mid, fresh)) {
       assertThat(carService.setDraft(id, false).getStatusCode()).isEqualTo(HttpStatus.OK);
     }
     // a published listing cannot lose its photos
     complete.setDraft(false);
-    assertThat(carService.updateCar(mid, complete, null, null).getStatusCode())
+    assertThat(carService.updateCar(mid, complete, null, null, false).getStatusCode())
         .isEqualTo(HttpStatus.BAD_REQUEST);
 
     asVisitor();
@@ -148,5 +186,51 @@ class CarServiceTest {
     asVisitor();
     assertThat(visitorFinds(MAKE, null, null, null, null)).containsExactlyInAnyOrder("Old", "New");
     assertHiddenFromVisitors(mid);
+  }
+
+  @Test
+  void managerChangesThePhotosOfAListing() throws IOException {
+    asManager();
+    CarDto car = draft("Photos", 2015, 90_000);
+    // a file that only pretends to be a photo
+    MultipartFile fake = new MockMultipartFile("images", "car.png", "image/png", new byte[] { 1 });
+    assertThat(carService.saveCar(car, List.of(fake)).getStatusCode())
+        .isEqualTo(HttpStatus.BAD_REQUEST);
+
+    CarDto saved = carService.saveCar(car, List.of(png(2400, 1200), png(400, 300))).getBody();
+    Long id = saved.getId();
+    Long first = imageIds(saved).get(0);
+    Long second = imageIds(saved).get(1);
+    assertThat(mainImageId(saved)).isEqualTo(first);
+    assertThat(downloadedSize(first)).containsExactly(1920, 960);
+    assertThat(downloadedSize(second)).containsExactly(400, 300);
+
+    // the photos of a draft are the manager's too
+    asVisitor();
+    assertThat(carService.getImage(first).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    asManager();
+    carService.setDraft(id, false);
+    asVisitor();
+    assertThat(carService.getImage(first).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+    // the second one becomes the main one, then a new one does; the first one is removed
+    asManager();
+    car.setDraft(false);
+    CarDto swapped = carService.updateCar(id, car, null, second + "," + first, false).getBody();
+    assertThat(imageIds(swapped)).containsExactly(first, second);
+    assertThat(mainImageId(swapped)).isEqualTo(second);
+    CarDto replaced = carService
+        .updateCar(id, car, List.of(png(300, 200)), String.valueOf(second), true).getBody();
+    assertThat(imageIds(replaced)).hasSize(2).contains(second).doesNotContain(first);
+    assertThat(downloadedSize(mainImageId(replaced))).containsExactly(300, 200);
+
+    // a refused change leaves them as they were
+    assertThat(
+        carService.updateCar(id, car, List.of(fake), String.valueOf(second), true).getStatusCode())
+        .isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(imageIds(carService.getCarById(id).getBody())).isEqualTo(imageIds(replaced));
+
+    assertThat(carService.deleteCar(id).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+    assertHiddenFromVisitors(id);
   }
 }

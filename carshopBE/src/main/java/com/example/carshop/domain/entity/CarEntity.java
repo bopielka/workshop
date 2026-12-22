@@ -12,16 +12,13 @@ import com.example.carshop.domain.enums.BodyType;
 import com.example.carshop.domain.enums.FuelType;
 import com.example.carshop.domain.enums.GearboxType;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 @Entity
@@ -78,14 +75,6 @@ public class CarEntity {
 
   @Column(nullable = false)
   private boolean isDraft = false;
-
-  @OneToMany(mappedBy = "car", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-  private List<CarImageEntity> images = new ArrayList<>();
-
-  public void addImage(CarImageEntity img) {
-    img.setCar(this);
-    images.add(img);
-  }
 
   public CarEntity() {
   }
@@ -208,10 +197,6 @@ public class CarEntity {
 
   public void setDraft(boolean isDraft) {
     this.isDraft = isDraft;
-  }
-
-  public List<CarImageEntity> getImages() {
-    return images;
   }
 
   @Override

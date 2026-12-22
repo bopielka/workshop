@@ -5,6 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ContactPillComponent } from '@/app/shared/components/contact-pill/contact-pill';
 import { PageWrapperComponent } from '@/app/layout/page-wrapper/page-wrapper';
 import { CarCardDto } from '@/app/domain/dto/CarCardDto';
+import { NzAlertComponent } from 'ng-zorro-antd/alert';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzFlexDirective } from 'ng-zorro-antd/flex';
@@ -18,6 +19,7 @@ import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
     PageWrapperComponent,
     ContactPillComponent,
     RouterLink,
+    NzAlertComponent,
     NzButtonComponent,
     NzIconDirective,
     NzFlexDirective,
@@ -28,5 +30,5 @@ import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
   templateUrl: './home-component.html',
 })
 export class HomeComponent {
-  protected cars: CarCardDto[] = inject(ActivatedRoute).snapshot.data['cars'];
+  protected cars: CarCardDto[] | null = inject(ActivatedRoute).snapshot.data['cars'];
 }

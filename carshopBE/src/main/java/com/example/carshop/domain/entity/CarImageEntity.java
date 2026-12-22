@@ -25,8 +25,6 @@ public class CarImageEntity {
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "car_id", nullable = false)
   @JsonIgnore
-  // owning side of the relation: written via setCar(), read only by JPA
-  @SuppressWarnings({ "unused", "FieldCanBeLocal" })
   private CarEntity car;
 
   @Column(name = "filename", nullable = false)
@@ -55,6 +53,10 @@ public class CarImageEntity {
 
   public void setId(Long id) {
     this.id = id;
+  }
+
+  public CarEntity getCar() {
+    return car;
   }
 
   public void setCar(CarEntity car) {

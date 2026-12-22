@@ -9,6 +9,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.example.carshop.security.SecurityConfig;
 import com.example.carshop.security.SecurityService;
@@ -18,6 +19,7 @@ import jakarta.servlet.http.Cookie;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -79,5 +81,25 @@ class AuthControllerTest {
     mvc.perform(withCsrf(post("/auth/logout"), newCsrfCookie).session(session))
         .andExpect(status().isNoContent());
     assertThat(session.isInvalid()).isTrue();
+  }
+
+  @Test
+  void guessingThePasswordIsStopped() throws Exception {
+    for (int i = 0; i < 5; i++) {
+      mvc.perform(withCsrf(login("guess-" + i), csrfCookie()).with(from("203.0.113.1")))
+          .andExpect(status().isUnauthorized());
+    }
+    // now even the right one is not checked; from elsewhere the administrator still logs in
+    mvc.perform(withCsrf(login("test-password-123"), csrfCookie()).with(from("203.0.113.1")))
+        .andExpect(status().isTooManyRequests()).andExpect(header().exists("Retry-After"));
+    mvc.perform(withCsrf(login("test-password-123"), csrfCookie()).with(from("203.0.113.2")))
+        .andExpect(status().isNoContent());
+  }
+
+  private static RequestPostProcessor from(String address) {
+    return request -> {
+      request.setRemoteAddr(address);
+      return request;
+    };
   }
 }

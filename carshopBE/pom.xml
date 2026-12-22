@@ -38,6 +38,8 @@
 		<!-- OpenFeign's maintained fork (same com.querydsl packages): Boot still manages the original
 		     5.1.0, which is no longer developed and has CVE-2024-49203 -->
 		<openfeign-querydsl.version>7.8</openfeign-querydsl.version>
+		<thumbnailator.version>0.4.21</thumbnailator.version>
+		<imageio-webp.version>3.15.3</imageio-webp.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -73,6 +75,19 @@
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<!-- photos made smaller, turned as the phone says -->
+		<dependency>
+			<groupId>net.coobird</groupId>
+			<artifactId>thumbnailator</artifactId>
+			<version>${thumbnailator.version}</version>
+		</dependency>
+		<!-- Java itself does not read WebP -->
+		<dependency>
+			<groupId>com.twelvemonkeys.imageio</groupId>
+			<artifactId>imageio-webp</artifactId>
+			<version>${imageio-webp.version}</version>
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>

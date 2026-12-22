@@ -1,4 +1,4 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DOCUMENT, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import polishTranslation from '@/app/shared/i18n/pl.json';
 import englishTranslation from '@/app/shared/i18n/en.json';
@@ -41,10 +41,13 @@ export class App {
     this.translate.setTranslation('pl', polishTranslation);
     this.translate.setTranslation('en', englishTranslation);
     this.translate.setFallbackLang('pl');
-    // keep ng-zorro's built-in texts (pagination, empty states, confirm buttons) in the UI language
-    this.translate.onLangChange.subscribe(({ lang }) =>
-      this.nzI18n.setLocale(lang === 'en' ? en_US : pl_PL),
-    );
+    // keep ng-zorro's built-in texts (pagination, empty states, confirm buttons) and the page's
+    // language, as screen readers and translators see it, in the UI language
+    const document = inject(DOCUMENT);
+    this.translate.onLangChange.subscribe(({ lang }) => {
+      this.nzI18n.setLocale(lang === 'en' ? en_US : pl_PL);
+      document.documentElement.lang = lang;
+    });
     this.translate.use('pl');
 
     router.events.subscribe((event) => {

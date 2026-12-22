@@ -9,7 +9,7 @@ import { provideRouter, TitleStrategy } from '@angular/router';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query-experimental';
 
 import { routes } from '@/app/app.routes';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { pl_PL, provideNzI18n } from 'ng-zorro-antd/i18n';
 import { registerLocaleData } from '@angular/common';
 import en from '@angular/common/locales/en';
@@ -22,6 +22,11 @@ import { PageTitleStrategy } from '@/app/shared/services/page-title.strategy';
 
 registerLocaleData(en);
 registerLocaleData(pl);
+
+/** Three more tries, but not after a refusal (4xx): a missing car will not appear on retry. */
+const retry = (failures: number, error: Error): boolean =>
+  failures < 3 &&
+  !(error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500);
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -41,6 +46,6 @@ export const appConfig: ApplicationConfig = {
     provideNzI18n(pl_PL),
     provideAnimationsAsync(),
     provideTranslateService({ fallbackLang: 'pl', lang: 'pl' }),
-    provideTanStackQuery(new QueryClient()),
+    provideTanStackQuery(new QueryClient({ defaultOptions: { queries: { retry } } })),
   ],
 };

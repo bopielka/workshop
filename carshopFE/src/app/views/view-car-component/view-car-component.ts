@@ -25,7 +25,7 @@ import { NzTagComponent } from 'ng-zorro-antd/tag';
 import { PageWrapperComponent } from '@/app/layout/page-wrapper/page-wrapper';
 import { ImageCarouselComponent } from '@/app/shared/components/image-carousel/image-carousel';
 import { injectCarQuery, injectSetDraftMutation } from '@/app/api/car/car-service';
-import { carImageUrl } from '@/app/api/car/car-http-client';
+import { carPhotos, mainPhotoUid } from '@/app/shared/components/image-carousel/car-photos';
 import { AuthService } from '@/app/shared/services/auth.service';
 import { Role } from '@/app/domain/enums/Role';
 import { EditCarFormComponent } from '@/app/views/edit-car-component/edit-car-component';
@@ -73,9 +73,10 @@ export class ViewCarComponent {
   constructor() {
     bindPageTitle(() => this.title());
 
-    // e.g. 404 – a missing car, or a draft opened by someone who is not a manager
+    // e.g. 404 – a missing car, or a draft opened by someone who is not a manager; an address
+    // without a number; not when only a refresh of the shown car failed
     effect(() => {
-      if (this.carQuery.isError()) {
+      if (!this.idParam() || this.carQuery.isLoadingError()) {
         this.router.navigate(['/home']);
       }
     });
@@ -90,21 +91,12 @@ export class ViewCarComponent {
 
   protected carouselFiles = computed((): NzUploadFile[] => {
     const car = this.carQuery.data();
-    if (!car) return [];
-    const main = car.images.find((img) => img.isMain);
-    const rest = car.images.filter((img) => !img.isMain);
-    return (main ? [main, ...rest] : car.images).map((img) => ({
-      uid: String(img.id),
-      name: img.filename,
-      url: carImageUrl(img.id),
-    }));
+    return car ? carPhotos(car) : [];
   });
 
   protected coverUid = computed((): string | null => {
     const car = this.carQuery.data();
-    if (!car) return null;
-    const main = car.images.find((img) => img.isMain);
-    return main ? String(main.id) : null;
+    return car ? mainPhotoUid(car) : null;
   });
 
   protected openGallery(): void {

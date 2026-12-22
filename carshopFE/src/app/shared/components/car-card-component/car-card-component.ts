@@ -1,5 +1,5 @@
-import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CurrencyPipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NzCardComponent } from 'ng-zorro-antd/card';
@@ -16,6 +16,7 @@ import { CarCardDto } from '@/app/domain/dto/CarCardDto';
     CurrencyPipe,
     DecimalPipe,
     NgTemplateOutlet,
+    RouterLink,
     TranslatePipe,
     NzCardComponent,
     NzRibbonComponent,
@@ -32,14 +33,8 @@ export class CarCardComponent {
   /** The default grey of secondary text is too faint on the orange draft card. */
   protected secondaryText = computed(() => (this.car().isDraft ? 'text-(--warning-9)' : ''));
 
-  private router = inject(Router);
-
   get imageUrl(): string | null {
     const image = this.car().mainImage;
     return image ? carImageUrl(image.id) : null;
-  }
-
-  navigate(): void {
-    this.router.navigate(['/cars', this.car().id]);
   }
 }

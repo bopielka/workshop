@@ -66,6 +66,10 @@ class CarControllerSecurityTest {
     mvc.perform(get("/cars/latest")).andExpect(status().isOk());
     mvc.perform(get("/cars/7")).andExpect(status().isOk());
     verify(carService).getCarById(7L);
+    // a read is not public unless SecurityConfig says so, and nobody asks for all the cars at once
+    mvc.perform(get("/cars/7/notes")).andExpect(status().isUnauthorized());
+    mvc.perform(get("/cars?size=1000000")).andExpect(status().isBadRequest());
+    mvc.perform(get("/cars?page=-1")).andExpect(status().isBadRequest());
 
     // a valid body: @Valid arguments are resolved before the role check runs
     MockMultipartFile car = new MockMultipartFile("car", "", MediaType.APPLICATION_JSON_VALUE,

@@ -37,10 +37,14 @@ carshop-backend ──> carshop-db (PostgreSQL, schema car_shop)
   Docker networks: `web` (proxy, frontend, backend) and `database` (backend, database), so not even
   the proxy can reach the database.
 - **Reading cars is public.** Creating, editing and deleting cars, the management list and draft
-  listings need the administrator's login.
+  listings with their photos need the administrator's login. A new address of the backend is closed
+  until `SecurityConfig` lists it as public.
+- **Photos are made smaller when they are added:** a JPEG of at most 1920 px, turned the right way,
+  without the data the phone adds (the place it was taken in).
 - **There is one account**, the administrator from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env`
-  (locally: admin / admin).
-  Visitors do not register or log in. The login is a Spring Security session:
+  (locally: admin / admin; on a server the deploy writes them there from the GitHub secrets).
+  Visitors do not register or log in. After 5 failed logins from one address the next ones are
+  refused for 15 minutes. The login is a Spring Security session:
   - the session lives in the HttpOnly cookie `JSESSIONID` (`Secure` behind HTTPS, `SameSite=Strict`);
   - changing requests also need the CSRF token: the backend sets the `XSRF-TOKEN` cookie and
     Angular's HttpClient sends it back in the `X-XSRF-TOKEN` header.
@@ -74,7 +78,7 @@ mkcert -key-file ./certs/localhost-key.pem -cert-file ./certs/localhost-cert.pem
 ```
 
 Open <https://localhost:8443> and log in as **admin** with the password **admin**
-(local only; a server uses the login from its `.env`).
+(from `.env`; a server refuses such a short password).
 
 More in `docs/`:
 

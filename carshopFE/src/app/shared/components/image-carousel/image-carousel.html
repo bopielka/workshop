@@ -17,13 +17,25 @@
 
     <nz-flex nzJustify="center" nzAlign="center" nzGap="small" nzWrap="wrap">
       @if (fileList().length > 1) {
-        <button type="button" nz-button nzShape="circle" (click)="prev()">
+        <button
+          type="button"
+          nz-button
+          nzShape="circle"
+          (click)="prev()"
+          [attr.aria-label]="'previous_photo' | translate"
+        >
           <nz-icon nzType="left" />
         </button>
         <span nz-typography nzType="secondary">
           {{ activeIndex() + 1 }} / {{ fileList().length }}
         </span>
-        <button type="button" nz-button nzShape="circle" (click)="next()">
+        <button
+          type="button"
+          nz-button
+          nzShape="circle"
+          (click)="next()"
+          [attr.aria-label]="'next_photo' | translate"
+        >
           <nz-icon nzType="right" />
         </button>
       }

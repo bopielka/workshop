@@ -71,11 +71,13 @@ export class CarHttpClient {
     return firstValueFrom(this.http.post<CarDto>(BASE, form));
   }
 
+  /** The first photo is the main one: the first new one with newMainImage, else the first kept. */
   async updateCar(
     id: number,
     car: Omit<CarDto, 'id' | 'images'>,
     keepImageIds: number[],
     newImages: File[],
+    newMainImage: boolean,
   ): Promise<CarDto> {
     const form = new FormData();
     form.append('car', new Blob([JSON.stringify(car)], { type: 'application/json' }));
@@ -83,6 +85,7 @@ export class CarHttpClient {
       form.append('keepImageIds', keepImageIds.join(','));
     }
     newImages.forEach((file) => form.append('newImages', file));
+    form.append('newMainImage', String(newMainImage));
     return firstValueFrom(this.http.put<CarDto>(`${BASE}/${id}`, form));
   }
 

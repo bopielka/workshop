@@ -1,6 +1,12 @@
 <ng-template #msgTpl>
   {{ msg.msgText() }}
-  <button nz-button nzType="text" nzSize="small" (click)="msg.dismiss()">
+  <button
+    nz-button
+    nzType="text"
+    nzSize="small"
+    (click)="msg.dismiss()"
+    [attr.aria-label]="'close' | translate"
+  >
     <nz-icon nzType="close" />
   </button>
 </ng-template>

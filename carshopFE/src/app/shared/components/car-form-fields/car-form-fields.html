@@ -133,7 +133,7 @@
         <nz-upload
           [nzFileList]="fileList()"
           [nzBeforeUpload]="beforeUpload"
-          [nzShowButton]="fileList().length < 8"
+          [nzShowButton]="fileList().length < maxPhotos"
           [nzShowUploadList]="false"
           nzFileType="image/png,image/jpeg,image/webp"
           nzType="drag"

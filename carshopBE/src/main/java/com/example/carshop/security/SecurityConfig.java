@@ -18,6 +18,7 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationEntryPointFailureHandler;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.csrf.CsrfFilter;
 
@@ -25,13 +26,14 @@ import org.springframework.security.web.csrf.CsrfFilter;
  * Session login for the single administrator ({@link AdminProperties}).
  *
  * <ul>
- * <li>{@code POST /auth/login} (form fields {@code username}, {@code password}) – 204 or 401,
- * {@code POST /auth/logout} – 204, {@code GET /auth/me} – see {@code AuthController}.</li>
+ * <li>{@code POST /auth/login} (form fields {@code username}, {@code password}) – 204 or 401, or
+ * 429 after too many failed ones ({@link LoginLimitFilter}), {@code POST /auth/logout} – 204,
+ * {@code GET /auth/me} – see {@code AuthController}.</li>
  * <li>The session lives in the HttpOnly {@code JSESSIONID} cookie. Changing requests need the CSRF
  * token: the backend sets the {@code XSRF-TOKEN} cookie and Angular's HttpClient sends it back in
  * the {@code X-XSRF-TOKEN} header.</li>
- * <li>Reads are public, everything else needs a login. Roles are checked on the controller methods
- * with {@link RequiresRole}.</li>
+ * <li>Only the reads in {@code PUBLIC_READS} are public, everything else needs a login. Roles are
+ * checked on the controller methods with {@link RequiresRole}.</li>
  * </ul>
  */
 @Configuration
@@ -39,13 +41,18 @@ import org.springframework.security.web.csrf.CsrfFilter;
 @EnableConfigurationProperties(AdminProperties.class)
 public class SecurityConfig {
 
+  /** What visitors read; every other address needs a login. */
+  private static final String[] PUBLIC_READS = { "/cars", "/cars/ranges", "/cars/latest",
+      "/cars/{id:[0-9]+}", "/cars/images/*" };
+
   @Bean
   SecurityFilterChain securityFilterChain(HttpSecurity http) {
     HttpStatusEntryPoint unauthorized = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
 
     http.csrf(CsrfConfigurer::spa).addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
+        .addFilterBefore(new LoginLimitFilter(), UsernamePasswordAuthenticationFilter.class)
         .authorizeHttpRequests(auth -> auth.requestMatchers("/error", "/auth/**").permitAll()
-            .requestMatchers(HttpMethod.GET).permitAll().anyRequest().authenticated())
+            .requestMatchers(HttpMethod.GET, PUBLIC_READS).permitAll().anyRequest().authenticated())
         // a custom login page turns off the HTML pages Spring generates at /login and /logout
         .formLogin(login -> login.loginPage("/auth/login").loginProcessingUrl("/auth/login")
             .successHandler((request, response, authentication) -> response
