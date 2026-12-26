@@ -1,9 +1,10 @@
 FROM maven:3.10-eclipse-temurin-25 AS build
 WORKDIR /app
 COPY pom.xml .
-RUN mvn -q -DskipTests dependency:go-offline
 COPY src ./src
-RUN mvn -q -DskipTests package
+# the downloaded dependencies stay in a build cache, also when pom.xml changes; no
+# dependency:go-offline, it also downloads what only the checks need (Spotless, Checkstyle)
+RUN --mount=type=cache,target=/root/.m2 mvn -q -DskipTests package
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
