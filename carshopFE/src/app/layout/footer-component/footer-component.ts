@@ -15,7 +15,8 @@ export class FooterComponent {
   /**
    * The version from /version.json, written by the Docker image: vX.Y.Z after a deploy, "dev" in a
    * local stack. Without the file (`npm start`) or when it cannot be read: "dev" as well. A silent
-   * deploy writes vX.Y.Z+commit; the badge shows only vX.Y.Z (the file keeps the commit).
+   * deploy writes vX.Y.Z+commit, a deploy of another branch its name+commit; the badge shows only the
+   * part before the + (the file keeps the commit).
    */
   readonly version = signal<string | null>(null);
 

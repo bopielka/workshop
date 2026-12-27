@@ -170,7 +170,7 @@ The number is counted from the newest `vX.Y.Z` tag of the repository (no tag yet
 commit, or just the tag when the deployed commit is that release (deploying it again). The footer
 always shows only the tag. The run:
 
-- checks that CI passed for the newest commit of `main` (it does not build or test again); if CI
+- checks that CI passed for the newest commit of the branch (it does not build or test again); if CI
   failed or is still running, it stops before touching the server; `patch`, `minor` and `major`
   also refuse a commit already released under a tag (`silent` deploys it again);
 - on the server, checks out that commit and runs `docker compose up --build --wait`, which waits
@@ -180,14 +180,25 @@ always shows only the tag. The run:
   the backend's logs in the run;
 - removes the replaced images and the oldest build cache (3 GB stay, so the next build is fast), and
   prints the free disk space;
-- opens the site and `/api/cars/latest` from the internet;
-- only then (not for `silent`) creates the tag and a GitHub release with the changes since the
+- opens the site and `/api/cars/recommended` from the internet;
+- only then (not for `silent` or another branch) creates the tag and a GitHub release with the changes since the
   previous one. A failed
   deploy creates no tag, so starting it again gets the same number. On the server,
   `grep APP_VERSION .env` shows the version that runs.
 
-Only the newest commit of `main` can be deployed. To undo a release, `git revert` it on `main` and
+Only the newest commit of a branch can be deployed. To undo a release, `git revert` it on `main` and
 deploy again.
+
+### Trying out another branch
+
+Push the branch, wait for CI and pick it in *Run workflow* instead of `main`. The chosen version is
+ignored: there is no tag and no release, the footer shows the name of the branch (`new-look`) and
+`/version.json` also the commit (`new-look+abc1234`). The workflow is read from that branch, so the
+branch needs this version of `deploy.yml`.
+
+It replaces the site and uses the same database. To go back, deploy `main` with `silent`. Careful
+with a branch that adds database migrations: they stay in the database, and `main` may not work
+with them.
 
 ## Day-to-day
 

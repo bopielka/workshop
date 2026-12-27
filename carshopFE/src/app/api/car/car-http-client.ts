@@ -98,8 +98,9 @@ export class CarHttpClient {
     return firstValueFrom(this.http.delete<void>(`${BASE}/${id}`));
   }
 
-  async getLatestCars(): Promise<CarCardDto[]> {
-    const cars = await firstValueFrom(this.http.get<CarDto[]>(`${BASE}/latest`));
+  /** The promoted cars; without any, the five most expensive ones. */
+  async getRecommendedCars(): Promise<CarCardDto[]> {
+    const cars = await firstValueFrom(this.http.get<CarDto[]>(`${BASE}/recommended`));
     return cars.map(toCardDto);
   }
 }

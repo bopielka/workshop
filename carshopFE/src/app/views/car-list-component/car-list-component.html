@@ -1,17 +1,27 @@
 <app-page-wrapper [title]="'all_cars' | translate">
-  <app-contact-pill actions />
-
-  <app-cars-grid
-    [cars]="carsQuery.data()?.resources ?? []"
-    [isLoading]="carsQuery.isLoading()"
-    [isError]="carsQuery.isLoadingError()"
-    [totalRecordCount]="carsQuery.data()?.totalRecordCount ?? 0"
-    [pageSize]="pageSize"
-    [currentPage]="currentPage()"
-    [filtersTpl]="filters"
-    (pageChange)="onPageChange($event)"
-    (searchChange)="onSearchChange($event)"
-  />
+  <!-- the next cars load before the end is reached: `end` starts 800px above it -->
+  <div class="relative">
+    <app-cars-grid
+      [cars]="cars()"
+      [isLoading]="carsQuery.isLoading()"
+      [isError]="carsQuery.isLoadingError()"
+      [filtersTpl]="filters"
+      (searchChange)="searchQuery.set($event)"
+    />
+    <div #end class="pointer-events-none absolute bottom-0 h-[min(800px,100%)] w-px"></div>
+  </div>
+  @if (carsQuery.isFetchNextPageError()) {
+    <nz-flex nzJustify="center">
+      <button nz-button nzShape="round" nzSize="large" (click)="carsQuery.fetchNextPage()">
+        <nz-icon nzType="reload" nzTheme="outline" />
+        {{ 'try_again' | translate }}
+      </button>
+    </nz-flex>
+  } @else if (carsQuery.hasNextPage()) {
+    <nz-flex nzJustify="center">
+      <nz-spin nzSimple nzSize="large" />
+    </nz-flex>
+  }
 </app-page-wrapper>
 
 <!-- each range in a pill as wide as the search bar (same columns); the values are written out (no hover on touch) -->
@@ -21,7 +31,7 @@
       <div nz-col nzXs="24" nzSm="12" nzXl="8" nzXXl="12" class="@container">
         <div [class]="pill">
           <span class="whitespace-nowrap">
-            <span class="text-(--primary-8)">{{ 'year_of_production' | translate }}</span>
+            <strong class="font-semibold">{{ 'year_of_production' | translate }}</strong>
             {{ years()?.[0] }} – {{ years()?.[1] }}
           </span>
           <nz-slider
@@ -40,7 +50,7 @@
       <div nz-col nzXs="24" nzSm="12" nzXl="8" nzXXl="12" class="@container">
         <div [class]="pill">
           <span class="whitespace-nowrap">
-            <span class="text-(--primary-8)">{{ 'mileage' | translate }}</span>
+            <strong class="font-semibold">{{ 'mileage' | translate }}</strong>
             {{ mileages()?.[0] | number: '1.0-0' : 'pl' }} –
             {{ mileages()?.[1] | number: '1.0-0' : 'pl' }} km
           </span>

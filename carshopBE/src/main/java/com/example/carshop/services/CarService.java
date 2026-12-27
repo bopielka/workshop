@@ -217,9 +217,13 @@ public class CarService {
     return ResponseEntity.noContent().build();
   }
 
+  /** The published cars marked as promoted; without any, the five most expensive ones. */
   @Transactional(readOnly = true)
-  public ResponseEntity<List<CarDto>> getLatestCars() {
-    List<CarEntity> cars = carRepository.findTop12ByIsDraftFalseOrderByPriceDesc();
+  public ResponseEntity<List<CarDto>> getRecommendedCars() {
+    List<CarEntity> promoted = carRepository.findByIsPromotedTrueAndIsDraftFalseOrderByIdDesc();
+    List<CarEntity> cars = promoted.isEmpty()
+        ? carRepository.findTop5ByIsDraftFalseOrderByPriceDesc()
+        : promoted;
     Map<Long, List<CarImageDto>> images = loadImages(cars);
     return ResponseEntity.ok(
         cars.stream().map(car -> toDto(car, images.getOrDefault(car.getId(), List.of()))).toList());
@@ -337,6 +341,7 @@ public class CarService {
     car.setHighlights(dto.getHighlights());
     car.setPrice(dto.getPrice());
     car.setDraft(dto.isDraft());
+    car.setPromoted(dto.isPromoted());
   }
 
   private static CarDto toDto(CarEntity car, List<CarImageDto> images) {
@@ -356,6 +361,7 @@ public class CarService {
     dto.setHighlights(car.getHighlights());
     dto.setPrice(car.getPrice());
     dto.setDraft(car.isDraft());
+    dto.setPromoted(car.isPromoted());
     dto.setImages(images);
     return dto;
   }

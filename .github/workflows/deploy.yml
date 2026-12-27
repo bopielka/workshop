@@ -1,13 +1,15 @@
-# Deploys main to the VPS, only by hand: Actions → Deploy → Run workflow, branch main, choosing the
+# Deploys to the VPS, only by hand: Actions → Deploy → Run workflow, branch main, choosing the
 # next version: patch (X.Y.(Z+1)), minor (X.(Y+1).0) or major ((X+1).0.0), counted from the newest
 # vX.Y.Z tag. After a successful deploy the commit gets that tag and a GitHub release.
 # silent deploys without a new version: no tag, no release.
+# Any other branch can be deployed too, to try it out: it replaces the site, the chosen bump is
+# ignored, there is no tag and no release, and the version is the name of the branch.
 # Pushes never deploy by themselves. Build + tests are not repeated here: they ran in CI (ci.yml)
 # on the push, and the deploy only checks that they passed.
 #
 # Before anything is sent to the server, the run fails if:
-# - it was started on a branch other than main;
-# - main has a newer commit than the one the run took (an old deploy run re-run, or a push meanwhile);
+# - it was started on a tag instead of a branch;
+# - the branch has a newer commit than the one the run took (an old deploy run re-run, or a push meanwhile);
 # - CI of that commit has not passed (failed, or still running: wait for it and start again);
 # - patch/minor/major only: that commit is already released (the newest tag points to it).
 #
@@ -27,14 +29,14 @@
 # One-time server setup: docs/DEPLOYMENT.md (user DEPLOY_USER in the docker group, the repository
 # cloned to DEPLOY_PATH) and "Deploying from GitHub Actions" (the key and the secrets).
 name: Deploy
-run-name: Deploy ${{ github.ref_name }} — ${{ inputs.bump }}
+run-name: Deploy ${{ github.ref_name }}${{ github.ref == 'refs/heads/main' && format(' — {0}', inputs.bump) || '' }}
 
 on:
   workflow_dispatch:
     inputs:
       # the step "Version" reads only the first word of the chosen label
       bump:
-        description: Version bump, applied to the newest vX.Y.Z tag of the repository (see Code → Tags)
+        description: Version bump of the newest vX.Y.Z tag (see Code → Tags). Only for main, other branches ignore it
         type: choice
         default: patch — X.Y.Z → X.Y.(Z+1)
         options:
@@ -62,20 +64,20 @@ jobs:
       # every name pointing to the server, separated by ", ": Caddy gets a certificate for each
       SITE_ADDRESS: auto.opielka.pl
     steps:
-      # "Run workflow" lets you pick any branch, and "Re-run jobs" of an old deploy run would take the
+      # "Run workflow" lets you pick a tag too, and "Re-run jobs" of an old deploy run would take the
       # server back to old code: both fail here, before the server is touched (a silently skipped
       # deploy would look like a success)
-      - name: Only the newest commit of main, with CI passed
+      - name: Only the newest commit of the branch, with CI passed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$GITHUB_REF" != refs/heads/main ]; then
-            echo "::error::Deploy runs only from main, this run was started on ${GITHUB_REF_NAME}" >&2
+          if [ "$GITHUB_REF_TYPE" != branch ]; then
+            echo "::error::Deploy runs only from a branch, this run was started on the tag ${GITHUB_REF_NAME}" >&2
             exit 1
           fi
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
           if [ "$latest" != "$GITHUB_SHA" ]; then
-            echo "::error::main is already at ${latest:0:7}, start a new deploy (this run would take the server back to ${GITHUB_SHA:0:7})" >&2
+            echo "::error::$GITHUB_REF_NAME is already at ${latest:0:7}, start a new deploy (this run would take the server back to ${GITHUB_SHA:0:7})" >&2
             exit 1
           fi
           # the newest CI run of this commit (a re-run of a failed one counts once it passes)
@@ -83,7 +85,7 @@ jobs:
             --jq '.workflow_runs[0] | "\(.status) \(.conclusion) \(.html_url)"')
           read -r status conclusion url <<< "$ci"
           if [ -z "$status" ] || [ "$status" = null ]; then
-            echo "::error::No CI run for ${GITHUB_SHA:0:7}: push it to main first" >&2
+            echo "::error::No CI run for ${GITHUB_SHA:0:7}: push it first" >&2
             exit 1
           fi
           if [ "$status" != completed ]; then
@@ -103,11 +105,23 @@ jobs:
       #
       # silent: no new tag and no release. The site shows the newest tag plus the commit
       # (v1.4.2+abc1234), or just the tag when that very commit is the release (a redeploy).
+      #
+      # A branch other than main: its name plus the commit (new-look+abc1234), and no tag either (a
+      # tag named like a branch makes git commands using that name ambiguous).
       - name: Version
         env:
           GH_TOKEN: ${{ github.token }}
           BUMP: ${{ inputs.bump }}
         run: |
+          if [ "$GITHUB_REF_NAME" != main ]; then
+            # characters that .env or version.json could misread become "-"
+            version="${GITHUB_REF_NAME//[^A-Za-z0-9._\/-]/-}+${GITHUB_SHA:0:7}"
+            echo "VERSION=$version" >> "$GITHUB_ENV"
+            echo "RELEASE=false" >> "$GITHUB_ENV"
+            echo "### $version (branch: no new tag)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           current=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref' \
             | sed -n 's|^refs/tags/\(v[0-9]\{1,\}\.[0-9]\{1,\}\.[0-9]\{1,\}\)$|\1|p' \
             | sort -V | tail -n 1)
@@ -264,7 +278,7 @@ jobs:
       - name: Check the site
         run: |
           for site in ${SITE_ADDRESS//,/ }; do
-            for path in / /api/cars/latest; do
+            for path in / /api/cars/recommended; do
               curl --fail --silent --show-error --output /dev/null --max-time 15 \
                 --retry 5 --retry-delay 5 --retry-all-errors "https://$site$path"
               echo "OK https://$site$path"

@@ -1,4 +1,14 @@
-import { Component, DOCUMENT, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  DOCUMENT,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import polishTranslation from '@/app/shared/i18n/pl.json';
 import englishTranslation from '@/app/shared/i18n/en.json';
@@ -32,6 +42,12 @@ import { en_US, NzI18nService, pl_PL } from 'ng-zorro-antd/i18n';
 export class App {
   protected loading = signal(false);
   private nzI18n = inject(NzI18nService);
+  private injector = inject(Injector);
+  private content = viewChild.required<unknown, ElementRef<HTMLElement>>('content', {
+    read: ElementRef,
+  });
+  /** How far each visited page was scrolled, by the id of the navigation that opened it. */
+  private scrolled = new Map<number, number>();
 
   constructor(
     private translate: TranslateService,
@@ -50,8 +66,25 @@ export class App {
     });
     this.translate.use('pl');
 
+    let restored: number | undefined;
     router.events.subscribe((event) => {
-      if (event instanceof NavigationStart) this.loading.set(true);
+      if (event instanceof NavigationStart) {
+        this.loading.set(true);
+        const left = router.lastSuccessfulNavigation();
+        if (left)
+          this.scrolled.set(
+            left.id,
+            this.scrollers().reduce((sum, e) => sum + e.scrollTop, 0),
+          );
+        restored = event.restoredState?.navigationId;
+      }
+      if (event instanceof NavigationEnd) {
+        // a page opened from the middle of a list starts at its top; going back returns to the place
+        const top = this.scrolled.get(restored ?? -1) ?? 0;
+        afterNextRender(() => this.scrollers().forEach((e) => (e.scrollTop = top)), {
+          injector: this.injector,
+        });
+      }
       if (
         event instanceof NavigationEnd ||
         event instanceof NavigationCancel ||
@@ -60,5 +93,10 @@ export class App {
         this.loading.set(false);
       }
     });
+  }
+
+  /** What scrolls: the content on wide screens, the whole page on phones (the other one stays 0). */
+  private scrollers(): Element[] {
+    return [this.content().nativeElement, document.documentElement];
   }
 }

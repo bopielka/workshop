@@ -29,6 +29,7 @@ import com.example.carshop.domain.dto.CarImageDto;
 import com.example.carshop.domain.enums.BodyType;
 import com.example.carshop.domain.enums.FuelType;
 import com.example.carshop.domain.enums.GearboxType;
+import com.example.carshop.repositories.CarRepository;
 import com.example.carshop.security.Roles;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,6 +47,9 @@ class CarServiceTest {
 
   @Autowired
   private CarService carService;
+
+  @Autowired
+  private CarRepository carRepository;
 
   @AfterEach
   void logOut() {
@@ -186,6 +190,46 @@ class CarServiceTest {
     asVisitor();
     assertThat(visitorFinds(MAKE, null, null, null, null)).containsExactlyInAnyOrder("Old", "New");
     assertHiddenFromVisitors(mid);
+  }
+
+  /** Models of the cars a visitor sees on the homepage. */
+  private List<String> homepageShows() {
+    return carService.getRecommendedCars().getBody().stream().map(CarDto::getModel).toList();
+  }
+
+  @Test
+  void homepageShowsPromotedCarsAndWithoutThemTheMostExpensive() {
+    // promoted cars already in the database do not count
+    carRepository.findAll().forEach(car -> car.setPromoted(false));
+    asManager();
+    CarDto cheap = draft("Cheap", 2005, 200_000);
+    cheap.setPromoted(true);
+    Long cheapId = carService.saveCar(cheap, photo()).getBody().getId();
+    String photoId = String.valueOf(imageIds(carService.getCarById(cheapId).getBody()).getFirst());
+    for (int i = 1; i <= 6; i++) {
+      CarDto expensive = draft("Expensive " + i, 2020, 10_000);
+      expensive.setPrice(BigDecimal.valueOf(900_000_000L + i));
+      expensive.setDraft(false);
+      carService.saveCar(expensive, photo());
+    }
+    List<String> mostExpensive = List.of("Expensive 6", "Expensive 5", "Expensive 4", "Expensive 3",
+        "Expensive 2");
+
+    // a promoted draft is still hidden; once published, only the promoted car is shown
+    asVisitor();
+    assertThat(homepageShows()).isEqualTo(mostExpensive);
+    asManager();
+    carService.setDraft(cheapId, false);
+    asVisitor();
+    assertThat(homepageShows()).containsExactly("Cheap");
+
+    // no longer promoted
+    asManager();
+    cheap.setDraft(false);
+    cheap.setPromoted(false);
+    carService.updateCar(cheapId, cheap, null, photoId, false);
+    asVisitor();
+    assertThat(homepageShows()).isEqualTo(mostExpensive);
   }
 
   @Test

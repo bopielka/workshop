@@ -21,6 +21,7 @@ import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzOptionComponent, NzSelectComponent } from 'ng-zorro-antd/select';
 import { NzAutocompleteModule } from 'ng-zorro-antd/auto-complete';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
+import { NzCheckboxComponent } from 'ng-zorro-antd/checkbox';
 import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
 import { NzFlexDirective } from 'ng-zorro-antd/flex';
 import { HighlightsFieldComponent } from '@/app/shared/components/highlights-field/highlights-field';
@@ -51,6 +52,7 @@ const MAX_PHOTOS = 8;
     NzOptionComponent,
     NzAutocompleteModule,
     NzButtonComponent,
+    NzCheckboxComponent,
     NzRowDirective,
     NzColDirective,
     NzFlexDirective,

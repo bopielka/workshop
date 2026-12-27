@@ -63,7 +63,7 @@ class CarControllerSecurityTest {
   void visitorBrowsesButCannotChangeListings() throws Exception {
     mvc.perform(get("/cars")).andExpect(status().isOk());
     mvc.perform(get("/cars/ranges")).andExpect(status().isOk());
-    mvc.perform(get("/cars/latest")).andExpect(status().isOk());
+    mvc.perform(get("/cars/recommended")).andExpect(status().isOk());
     mvc.perform(get("/cars/7")).andExpect(status().isOk());
     verify(carService).getCarById(7L);
     // a read is not public unless SecurityConfig says so, and nobody asks for all the cars at once

@@ -68,6 +68,6 @@ export class NavbarComponent {
       this.message.error(this.translate.instant('logout_error'));
       return;
     }
-    await this.router.navigate(['/home']);
+    await this.router.navigate(['/']);
   }
 }

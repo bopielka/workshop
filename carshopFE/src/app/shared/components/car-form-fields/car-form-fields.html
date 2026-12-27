@@ -174,12 +174,12 @@
         </nz-input-wrapper>
       </nz-form-control>
     </nz-form-item>
+    <label nz-checkbox formControlName="isPromoted">{{ 'is_promoted' | translate }}</label>
   </div>
 
   <div nz-col nzXs="24" nzXl="12">
     <app-image-carousel
       #carousel
-      [height]="440"
       [fileList]="fileList()"
       [coverUid]="coverUid()"
       (removeFile)="onRemoveFile($event)"

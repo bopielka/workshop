@@ -16,4 +16,63 @@
     appearance: none;
     margin: 0;
   }
+
+  /* Text fields and selects: 44px high (easy to tap), a thin border, a blue ring when focused. */
+  .ant-input,
+  .ant-input-affix-wrapper,
+  .ant-select-selector {
+    height: 44px;
+    border-color: var(--primary-4);
+    border-radius: 11px;
+    box-shadow: none;
+    font-size: 17px;
+    letter-spacing: -0.374px;
+  }
+
+  nz-select.ant-select {
+    height: 44px;
+  }
+
+  .ant-input-affix-wrapper {
+    padding: 0 12px;
+  }
+
+  .ant-input-affix-wrapper .ant-input {
+    height: auto;
+    border-radius: 0;
+  }
+
+  app-search-bar .ant-input-affix-wrapper {
+    padding: 0 20px;
+    border-radius: 22px;
+  }
+
+  :is(
+    .ant-input:focus,
+    .ant-input-affix-wrapper:focus-within,
+    .ant-select-focused .ant-select-selector
+  ) {
+    border-color: var(--accent);
+    outline: 1px solid var(--accent);
+  }
+
+  .ant-input-affix-wrapper .ant-input:focus {
+    outline: 0;
+  }
+
+  .ant-select-selector :is(.ant-select-selection-item, .ant-select-selection-placeholder) {
+    line-height: 42px;
+  }
+
+  /* a field with its unit (km, KM, zł) */
+  .ant-input-group .ant-input:not(:last-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .ant-input-group-addon {
+    border-color: var(--primary-4);
+    border-radius: 0 11px 11px 0;
+    background: var(--primary-2);
+  }
 }

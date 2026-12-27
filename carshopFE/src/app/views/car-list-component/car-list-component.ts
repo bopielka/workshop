@@ -1,19 +1,33 @@
-import { Component, computed, linkedSignal, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  linkedSignal,
+  signal,
+  viewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, Subject } from 'rxjs';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
+import { NzButtonComponent } from 'ng-zorro-antd/button';
+import { NzFlexDirective } from 'ng-zorro-antd/flex';
+import { NzIconDirective } from 'ng-zorro-antd/icon';
+import { NzSpinComponent } from 'ng-zorro-antd/spin';
 import { NzSliderComponent } from 'ng-zorro-antd/slider';
 import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
 import { PageWrapperComponent } from '@/app/layout/page-wrapper/page-wrapper';
-import { ContactPillComponent } from '@/app/shared/components/contact-pill/contact-pill';
 import { CarsGridComponent } from '@/app/shared/components/cars-grid/cars-grid';
-import { injectCarRangesQuery, injectCarsPageQuery } from '@/app/api/car/car-service';
+import { injectCarRangesQuery, injectCarsInfiniteQuery } from '@/app/api/car/car-service';
 import { CarRangeFilter } from '@/app/domain/dto/CarRanges';
 
 type Range = [number, number];
 
+/** How many cars are loaded at a time. */
+const PAGE_SIZE = 12;
 const MILEAGE_STEP = 1000;
 
 /** The bounds of a slider, or null when there is nothing to choose between. */
@@ -26,25 +40,27 @@ const bounds = (min: number | null | undefined, max: number | null | undefined):
     TranslatePipe,
     DecimalPipe,
     FormsModule,
+    NzButtonComponent,
+    NzFlexDirective,
+    NzIconDirective,
+    NzSpinComponent,
     NzSliderComponent,
     NzRowDirective,
     NzColDirective,
     PageWrapperComponent,
-    ContactPillComponent,
     CarsGridComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './car-list-component.html',
 })
 export class CarListComponent {
-  protected readonly pageSize = 12;
   protected readonly mileageStep = MILEAGE_STEP;
-  // the search bar's look (large input: 40px, the theme's border and radius); in a pill too narrow
-  // for the label, the values and a slider long enough to drag (360px), the slider goes under
+  // the search bar's look (styles.css); in a pill too narrow for the label, the values and a slider
+  // long enough to drag (360px), the slider goes under
   protected readonly pill =
-    'flex min-h-10 items-center gap-3 rounded-2xl border border-(--primary-5) bg-(--primary-1) ' +
-    'px-4 @max-[22.5rem]:flex-col @max-[22.5rem]:items-stretch @max-[22.5rem]:gap-1 @max-[22.5rem]:py-2';
-  protected currentPage = signal(1);
+    'flex min-h-11 items-center gap-3 rounded-[22px] border border-(--primary-4) bg-(--primary-1) ' +
+    'px-5 @max-[22.5rem]:flex-col @max-[22.5rem]:items-stretch @max-[22.5rem]:gap-1 ' +
+    '@max-[22.5rem]:pt-2 @max-[22.5rem]:pb-3';
   protected searchQuery = signal('');
 
   private rangesQuery = injectCarRangesQuery();
@@ -65,26 +81,32 @@ export class CarListComponent {
   protected mileages = linkedSignal(() => this.mileageBounds());
   private rangeFilter = signal<CarRangeFilter>({});
 
-  protected carsQuery = injectCarsPageQuery(
-    () => this.currentPage() - 1,
-    this.pageSize,
+  protected carsQuery = injectCarsInfiniteQuery(
+    PAGE_SIZE,
     () => this.searchQuery(),
     () => this.rangeFilter(),
   );
-
-  protected onPageChange(page: number): void {
-    this.currentPage.set(page);
-  }
-
-  protected onSearchChange(search: string): void {
-    this.searchQuery.set(search);
-    this.currentPage.set(1);
-  }
+  protected cars = computed(
+    () => this.carsQuery.data()?.pages.flatMap((page) => page.resources) ?? [],
+  );
+  private end = viewChild.required<ElementRef<HTMLElement>>('end');
 
   // a slider let go starts the countdown again: one request a second after the last change
   private rangeChanges = new Subject<void>();
 
   constructor() {
+    // observed anew after each page, so the next one follows at once when the end is still near;
+    // after an error only the button loads more
+    effect((onCleanup) => {
+      const query = this.carsQuery;
+      if (!query.hasNextPage() || query.isFetching() || query.isFetchNextPageError()) return;
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void query.fetchNextPage();
+      });
+      observer.observe(this.end().nativeElement);
+      onCleanup(() => observer.disconnect());
+    });
+
     this.rangeChanges.pipe(debounceTime(1000), takeUntilDestroyed()).subscribe(() => {
       // a range spanning all the cars does not filter: cars added later still show up
       const narrowed = (value: Range | null, all: Range | null) =>
@@ -93,7 +115,6 @@ export class CarListComponent {
         years: narrowed(this.years(), this.yearBounds()),
         mileages: narrowed(this.mileages(), this.mileageBounds()),
       });
-      this.currentPage.set(1);
     });
   }
 

@@ -184,7 +184,7 @@ plain HTTP. Behind the reverse proxy it has it.
 
 ## Sample data
 
-`carshopSeed/` loads 15 sample cars (13 published, 2 drafts) with generated photos straight into the
+`carshopSeed/` loads 28 sample cars (26 published, 2 drafts) with generated photos straight into the
 database. `./start.sh --seed-cars` runs it as soon as the backend answers, the container or, with
 `--backend-dev`, the one you start (Flyway has created the tables by then). By hand:
 
@@ -233,5 +233,6 @@ PostgreSQL for `CarServiceTest`, Spotless, Checkstyle), the frontend with `npm r
 - `.github/workflows/ci.yml` (CI): every push to any branch, `main` included; the checks only.
 - `.github/workflows/deploy.yml` (Deploy): started by hand, never by a push. It does not repeat the
   checks: it deploys the newest commit of `main` only if CI passed for it, then tags it as the next
-  patch, minor or major version, or deploys it `silent` without a new version (see
+  patch, minor or major version, or deploys it `silent` without a new version. Another branch can be
+  deployed to try it out, with its name as the version (see
   [Deploying from GitHub Actions](DEPLOYMENT.md#deploying-from-github-actions)).

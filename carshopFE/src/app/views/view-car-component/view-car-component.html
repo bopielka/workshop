@@ -1,137 +1,169 @@
-<app-page-wrapper [title]="title()">
-  @if (carQuery.data(); as car) {
-    <div
-      actions
-      nz-flex
-      nzAlign="center"
-      nzGap="middle"
-      nzWrap="wrap"
-      class="max-md:justify-center"
-    >
+@if (carQuery.isLoading()) {
+  <div class="flex justify-center py-20">
+    <nz-spin nzSimple nzSize="large" />
+  </div>
+} @else if (carQuery.data(); as car) {
+  <article
+    class="overflow-hidden rounded-2xl bg-(--primary-1) max-sm:-mx-6 max-sm:-mt-6 max-sm:rounded-none"
+  >
+    <section class="flex flex-col items-center px-6 py-12 text-center max-sm:px-4">
+      @if (car.isDraft && (car.make || car.model)) {
+        <span class="mb-3 rounded-full border border-solid border-current px-3 py-1 text-xs">
+          {{ 'draft' | translate }}
+        </span>
+      }
+      <!-- inline-block: a name such as C-Klasa does not break at its hyphen -->
+      <h1
+        class="m-0 max-w-full text-[3.5rem] leading-[1.07] font-semibold wrap-anywhere max-lg:text-[2.5rem] max-sm:text-[2.125rem]"
+      >
+        @if (car.make || car.model) {
+          <span class="inline-block">{{ car.make }}</span>&ngsp;<span class="inline-block">{{
+            car.model
+          }}</span>
+        } @else {
+          {{ title() }}
+        }
+      </h1>
       @if (car.price !== null) {
-        <nz-statistic [nzValue]="(car.price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl') ?? ''" />
+        <span class="mt-2 text-[1.75rem] max-sm:text-xl max-sm:font-normal">
+          {{ car.price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl' }}
+        </span>
       }
-      @if (car.images.length > 0) {
-        <button nz-button nzShape="round" nzSize="large" (click)="openGallery()">
-          <nz-icon nzType="zoom-in" nzTheme="outline" />
-          {{ 'zoom_photos' | translate }}
-        </button>
-      }
-      @if (authService.hasRole(Role.MANAGE_CARS)) {
-        <button
-          nz-button
-          nzShape="round"
-          nzSize="large"
-          [nzType]="car.isDraft ? 'primary' : 'default'"
-          [nzDanger]="!car.isDraft"
-          [disabled]="toggleDraftMutation.isPending()"
-          (click)="toggleDraft()"
-        >
-          <nz-icon [nzType]="car.isDraft ? 'check-circle' : 'stop'" nzTheme="outline" />
-          {{ (car.isDraft ? 'activate_listing' : 'deactivate_listing') | translate }}
-        </button>
-        <button nz-button nzShape="round" nzSize="large" (click)="openEditModal()">
-          <nz-icon nzType="edit" nzTheme="outline" />
-          {{ 'edit' | translate }}
-        </button>
-      }
-    </div>
-  }
-  @if (carQuery.isLoading()) {
-    <nz-flex nzJustify="center">
-      <nz-spin nzSimple nzSize="large" />
-    </nz-flex>
-  } @else if (carQuery.data(); as car) {
-    <div nz-row [nzGutter]="[24, 24]">
-      <div nz-col nzXs="24" nzMd="12" nzXl="7">
-        <!-- the rounded border clips the labels' background; the labels in bold; no empty frame for a
-             draft without any data -->
-        <nz-descriptions
-          nzBordered
-          nzSize="small"
-          [nzColumn]="1"
-          class="not-has-[.ant-descriptions-row]:hidden [&_.ant-descriptions-item-label]:font-bold [&_.ant-descriptions-view]:overflow-hidden"
-        >
-          <!-- a draft may miss any of them: only what is known is listed -->
-          @if (car.yearOfProduction) {
-            <nz-descriptions-item [nzTitle]="'year_of_production' | translate">
-              {{ car.yearOfProduction }}
-            </nz-descriptions-item>
-          }
-          @if (car.mileage !== null) {
-            <nz-descriptions-item [nzTitle]="'mileage' | translate">
-              {{ car.mileage | number: '1.0-0' : 'pl' }} km
-            </nz-descriptions-item>
-          }
-          @if (car.fuelType) {
-            <nz-descriptions-item [nzTitle]="'fuel_type' | translate">
-              {{ car.fuelType | lowercase | translate }}
-            </nz-descriptions-item>
-          }
-          @if (car.power) {
-            <nz-descriptions-item [nzTitle]="'power' | translate">
-              {{ car.power }} KM
-            </nz-descriptions-item>
-          }
-          @if (car.capacity) {
-            <nz-descriptions-item [nzTitle]="'capacity' | translate">
-              {{ car.capacity }} cm³
-            </nz-descriptions-item>
-          }
-          @if (car.gearboxType) {
-            <nz-descriptions-item [nzTitle]="'gearbox' | translate">
-              {{ car.gearboxType | lowercase | translate }}
-            </nz-descriptions-item>
-          }
-          @if (car.bodyType) {
-            <nz-descriptions-item [nzTitle]="'body_type' | translate">
-              {{ car.bodyType | lowercase | translate }}
-            </nz-descriptions-item>
-          }
-          @if (car.doorCount) {
-            <nz-descriptions-item [nzTitle]="'door_count' | translate">
-              {{ car.doorCount }}
-            </nz-descriptions-item>
-          }
-        </nz-descriptions>
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        @if (car.images.length > 0) {
+          <button nz-button nzType="primary" nzShape="round" nzSize="large" (click)="openGallery()">
+            {{ 'zoom_photos' | translate }}
+          </button>
+        }
+        @if (authService.hasRole(Role.MANAGE_CARS)) {
+          <button
+            nz-button
+            nzShape="round"
+            nzSize="large"
+            [nzDanger]="!car.isDraft"
+            [disabled]="toggleDraftMutation.isPending()"
+            (click)="toggleDraft()"
+          >
+            {{ (car.isDraft ? 'activate_listing' : 'deactivate_listing') | translate }}
+          </button>
+          <button nz-button nzShape="round" nzSize="large" (click)="openEditModal()">
+            {{ 'edit' | translate }}
+          </button>
+        }
       </div>
+      <app-image-carousel
+        class="mt-12 block w-full max-w-[980px] max-md:mt-10"
+        [fileList]="carouselFiles()"
+        [coverUid]="coverUid()"
+      />
+    </section>
 
-      @let hasText = car.highlights.length > 0 || car.description;
-      @if (hasText) {
-        <div nz-col nzXs="24" nzMd="12" nzXl="6">
-          <nz-flex nzVertical nzGap="large">
-            @if (car.highlights.length > 0) {
-              <nz-card
-                nzSize="small"
-                [nzTitle]="'highlights' | translate"
-                class="[&_.ant-card-head]:bg-(--primary-2) [&_.ant-card-head-title]:font-bold"
-              >
-                <nz-flex nzWrap="wrap" nzGap="small">
-                  @for (highlight of car.highlights; track $index) {
-                    <nz-tag class="me-0! text-sm wrap-anywhere whitespace-normal">{{
-                      highlight
-                    }}</nz-tag>
-                  }
-                </nz-flex>
-              </nz-card>
-            }
-            @if (car.description) {
-              <nz-card
-                nzSize="small"
-                [nzTitle]="'description' | translate"
-                class="[&_.ant-card-head]:bg-(--primary-2) [&_.ant-card-head-title]:font-bold"
-              >
-                <!-- HTML from the editor; Angular sanitizes it (no scripts, no event handlers) -->
-                <div class="[&>:last-child]:mb-0" [innerHTML]="car.description"></div>
-              </nz-card>
-            }
-          </nz-flex>
+    <!-- a draft may miss any of them: only what is known is listed -->
+    <dl
+      class="m-0 grid grid-cols-4 gap-x-6 gap-y-10 bg-(--primary-2) px-[max(1.5rem,calc((100%-980px)/2))] py-20 empty:hidden max-md:grid-cols-2 max-md:py-12 max-sm:gap-y-8 max-sm:px-4"
+    >
+      @if (car.yearOfProduction) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{ label: 'year_of_production', value: car.yearOfProduction }"
+        />
+      }
+      @if (car.mileage !== null) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{
+            label: 'mileage',
+            value: (car.mileage | number: '1.0-0' : 'pl') + ' km',
+          }"
+        />
+      }
+      @if (car.fuelType) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{
+            label: 'fuel_type',
+            value: car.fuelType | lowercase | translate,
+          }"
+        />
+      }
+      @if (car.power) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{ label: 'power', value: car.power + ' KM' }"
+        />
+      }
+      @if (car.capacity) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{ label: 'capacity', value: car.capacity + ' cm³' }"
+        />
+      }
+      @if (car.gearboxType) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{
+            label: 'gearbox',
+            value: car.gearboxType | lowercase | translate,
+          }"
+        />
+      }
+      @if (car.bodyType) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{
+            label: 'body_type',
+            value: car.bodyType | lowercase | translate,
+          }"
+        />
+      }
+      @if (car.doorCount) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{ label: 'door_count', value: car.doorCount }"
+        />
+      }
+    </dl>
+
+    @if (car.highlights.length > 0 || car.description) {
+      <section class="px-6 py-20 max-md:py-12 max-sm:px-4">
+        <div class="mx-auto flex max-w-[980px] flex-col gap-12">
+          @if (car.highlights.length > 0) {
+            <div>
+              <h2 class="mt-0 mb-5 text-[2.125rem] font-semibold">
+                {{ 'highlights' | translate }}
+              </h2>
+              <ul class="m-0 flex list-none flex-wrap gap-3 p-0">
+                @for (highlight of car.highlights; track $index) {
+                  <li
+                    class="rounded-[22px] border border-solid border-(--primary-4) px-4 py-2.5 text-sm wrap-anywhere"
+                  >
+                    {{ highlight }}
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          @if (car.description) {
+            <div>
+              <h2 class="mt-0 mb-5 text-[2.125rem] font-semibold">
+                {{ 'description' | translate }}
+              </h2>
+              <!-- HTML from the editor; Angular sanitizes it (no scripts, no event handlers) -->
+              <div
+                class="text-[17px] wrap-anywhere [&_a]:text-(--accent) [&>:last-child]:mb-0"
+                [innerHTML]="car.description"
+              ></div>
+            </div>
+          }
         </div>
-      }
+      </section>
+    }
+  </article>
+}
 
-      <div nz-col nzXs="24" [nzXl]="hasText ? 11 : 17">
-        <app-image-carousel [height]="360" [fileList]="carouselFiles()" [coverUid]="coverUid()" />
-      </div>
-    </div>
-  }
-</app-page-wrapper>
+<ng-template #fact let-label="label" let-value="value">
+  <div class="flex flex-col-reverse justify-end gap-1">
+    <dt class="text-sm text-(--primary-9)">{{ label | translate }}</dt>
+    <dd class="m-0 text-xl font-semibold">{{ value }}</dd>
+  </div>
+</ng-template>

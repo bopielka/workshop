@@ -19,15 +19,17 @@
         <ng-container [ngTemplateOutlet]="filters" />
       </div>
     }
-    <div nz-col class="ms-auto max-md:flex max-md:w-full max-md:justify-center">
-      <nz-pagination
-        [nzPageIndex]="currentPage()"
-        [nzTotal]="totalRecordCount()"
-        [nzPageSize]="pageSize()"
-        [nzShowSizeChanger]="false"
-        (nzPageIndexChange)="pageChange.emit($event)"
-      />
-    </div>
+    @if (currentPage(); as page) {
+      <div nz-col class="ms-auto max-md:flex max-md:w-full max-md:justify-center">
+        <nz-pagination
+          [nzPageIndex]="page"
+          [nzTotal]="totalRecordCount()"
+          [nzPageSize]="pageSize()"
+          [nzShowSizeChanger]="false"
+          (nzPageIndexChange)="pageChange.emit($event)"
+        />
+      </div>
+    }
   </div>
 
   @if (isLoading()) {
@@ -36,6 +38,8 @@
     </nz-flex>
   } @else if (isError()) {
     <nz-alert nzType="error" nzShowIcon [nzMessage]="'cars_load_error' | translate" />
+  } @else if (cars().length === 0) {
+    <nz-empty class="my-8" [nzNotFoundContent]="'no_cars_found' | translate" />
   } @else {
     <div nz-row nzJustify="center" [nzGutter]="[16, 16]">
       @for (car of cars(); track car.id) {
@@ -55,16 +59,18 @@
       }
     </div>
 
-    <!-- the same pager under the list, so a long page needs no scrolling back up -->
-    <nz-flex nzJustify="center">
-      <nz-pagination
-        [nzPageIndex]="currentPage()"
-        [nzTotal]="totalRecordCount()"
-        [nzPageSize]="pageSize()"
-        [nzShowSizeChanger]="false"
-        nzHideOnSinglePage
-        (nzPageIndexChange)="onBottomPageChange($event)"
-      />
-    </nz-flex>
+    @if (currentPage(); as page) {
+      <!-- the same pager under the list, so a long page needs no scrolling back up -->
+      <nz-flex nzJustify="center">
+        <nz-pagination
+          [nzPageIndex]="page"
+          [nzTotal]="totalRecordCount()"
+          [nzPageSize]="pageSize()"
+          [nzShowSizeChanger]="false"
+          nzHideOnSinglePage
+          (nzPageIndexChange)="onBottomPageChange($event)"
+        />
+      </nz-flex>
+    }
   }
 </nz-flex>

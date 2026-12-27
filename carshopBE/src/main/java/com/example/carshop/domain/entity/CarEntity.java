@@ -76,6 +76,10 @@ public class CarEntity {
   @Column(nullable = false)
   private boolean isDraft = false;
 
+  /** Shown among the recommended cars on the homepage. */
+  @Column(nullable = false)
+  private boolean isPromoted = false;
+
   public CarEntity() {
   }
 
@@ -197,6 +201,14 @@ public class CarEntity {
 
   public void setDraft(boolean isDraft) {
     this.isDraft = isDraft;
+  }
+
+  public boolean isPromoted() {
+    return isPromoted;
+  }
+
+  public void setPromoted(boolean isPromoted) {
+    this.isPromoted = isPromoted;
   }
 
   @Override

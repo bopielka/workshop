@@ -40,4 +40,5 @@ export const createCarForm = (fb: FormBuilder): CarForm =>
     description: fb.control<string | null>(null, requiredText),
     price: fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
     isDraft: fb.control<boolean | null>(false),
+    isPromoted: fb.control<boolean | null>(false),
   });
