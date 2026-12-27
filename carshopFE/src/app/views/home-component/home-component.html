@@ -6,77 +6,7 @@
     } @else if (cars.length === 0) {
       <nz-empty [nzNotFoundContent]="'no_cars_found' | translate" />
     } @else {
-      <div class="mx-auto w-full max-w-6xl">
-        <!-- one car at a time: swiped on touch, moved with the buttons below or the keyboard -->
-        <div
-          #track
-          class="relative flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth rounded-2xl [scrollbar-width:none] motion-reduce:scroll-auto"
-          (scroll)="onScroll()"
-        >
-          @for (car of cars; track car.id) {
-            <a
-              [routerLink]="['/cars', car.id]"
-              class="grid w-full shrink-0 snap-start grid-cols-5 overflow-hidden rounded-2xl bg-(--primary-2) text-(--text) max-md:grid-cols-1"
-            >
-              @if (car.mainImage; as image) {
-                <!-- loading before src: only the photos near the screen are downloaded -->
-                <img
-                  [loading]="$first ? 'eager' : 'lazy'"
-                  class="col-span-3 block aspect-[16/10] w-full object-cover max-md:col-span-1 md:h-full"
-                  [src]="carImageUrl(image.id)"
-                  alt="{{ car.make }} {{ car.model }}"
-                />
-              }
-              <span
-                class="col-span-2 flex flex-col items-center justify-center gap-2 p-6 text-center max-md:col-span-1"
-              >
-                <!-- inline-block: a name such as C-Klasa does not break at its hyphen -->
-                <strong class="text-4xl font-semibold wrap-anywhere max-lg:text-3xl">
-                  <span class="inline-block">{{ car.make }}</span>&ngsp;<span
-                    class="inline-block"
-                    >{{ car.model }}</span
-                  >
-                </strong>
-                <span class="text-lg text-(--primary-8)">
-                  {{ car.yearOfProduction }} ·
-                  <span class="whitespace-nowrap">
-                    {{ car.mileage | number: '1.0-0' : 'pl' }} km
-                  </span>
-                </span>
-                <span class="text-2xl">
-                  {{ car.price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl' }}
-                </span>
-                <span class="mt-4 rounded-full bg-(--accent) px-6 py-2.5 text-base text-white">
-                  {{ 'view_listing' | translate }}
-                </span>
-              </span>
-            </a>
-          }
-        </div>
-        @if (cars.length > 1) {
-          <nz-flex nzJustify="center" nzAlign="center" nzGap="middle" class="mt-4">
-            <button
-              nz-button
-              nzShape="circle"
-              nzSize="large"
-              [attr.aria-label]="'previous_car' | translate"
-              (click)="show(index() - 1)"
-            >
-              <nz-icon nzType="left" />
-            </button>
-            <span nz-typography nzType="secondary">{{ index() + 1 }} / {{ cars.length }}</span>
-            <button
-              nz-button
-              nzShape="circle"
-              nzSize="large"
-              [attr.aria-label]="'next_car' | translate"
-              (click)="show(index() + 1)"
-            >
-              <nz-icon nzType="right" />
-            </button>
-          </nz-flex>
-        }
-      </div>
+      <app-car-carousel [cars]="cars" />
     }
   </app-page-wrapper>
   <app-car-list-component />
