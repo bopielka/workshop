@@ -3,22 +3,16 @@
     <a routerLink="/">
       <img ngSrc="assets/icons/logo.svg" height="50" width="100" alt="logo" priority />
     </a>
-    <ul nz-menu nzTheme="dark" nzMode="horizontal" class="max-[1100px]:hidden">
-      <li nz-menu-item nzMatchRouter nzMatchRouterExact routerLink="/home">
-        {{ 'main_page' | translate }}
-      </li>
-      <li nz-menu-item nzMatchRouter nzMatchRouterExact routerLink="/cars">
-        {{ 'all_cars' | translate }}
-      </li>
-      @if (isManager()) {
+    @if (isManager()) {
+      <ul nz-menu nzTheme="dark" nzMode="horizontal" class="max-[1100px]:hidden">
         <li nz-menu-item nzMatchRouter nzMatchRouterExact routerLink="/manage-cars">
           {{ 'manage_cars' | translate }}
         </li>
         <li nz-menu-item nzMatchRouter nzMatchRouterExact routerLink="/addCar">
           {{ 'add_car' | translate }}
         </li>
-      }
-    </ul>
+      </ul>
+    }
   </nz-flex>
 
   <ul nz-menu nzTheme="dark" nzMode="horizontal" [nzSelectable]="false" class="max-[1100px]:hidden">
@@ -64,12 +58,6 @@
     [nzSelectable]="false"
     (nzClick)="menuOpen.set(false)"
   >
-    <li nz-menu-item nzMatchRouter nzMatchRouterExact routerLink="/home">
-      {{ 'main_page' | translate }}
-    </li>
-    <li nz-menu-item nzMatchRouter nzMatchRouterExact routerLink="/cars">
-      {{ 'all_cars' | translate }}
-    </li>
     @if (isManager()) {
       <li nz-menu-item nzMatchRouter nzMatchRouterExact routerLink="/manage-cars">
         {{ 'manage_cars' | translate }}
@@ -77,8 +65,8 @@
       <li nz-menu-item nzMatchRouter nzMatchRouterExact routerLink="/addCar">
         {{ 'add_car' | translate }}
       </li>
+      <li nz-menu-divider></li>
     }
-    <li nz-menu-divider></li>
     <li nz-menu-item (click)="toggleLang()">{{ otherLang }}</li>
     @if (isLoggedIn()) {
       <li nz-menu-item (click)="logout()">{{ 'logout' | translate }}</li>

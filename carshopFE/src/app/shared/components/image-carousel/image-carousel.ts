@@ -14,7 +14,6 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { NzUploadFile } from 'ng-zorro-antd/upload';
 import { NzCarouselComponent, NzCarouselModule } from 'ng-zorro-antd/carousel';
 import { NzFlexDirective } from 'ng-zorro-antd/flex';
-import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzTypographyComponent } from 'ng-zorro-antd/typography';
 import { NzEmptyComponent } from 'ng-zorro-antd/empty';
@@ -25,7 +24,6 @@ import { NzImageService } from 'ng-zorro-antd/image';
   imports: [
     NzCarouselModule,
     NzFlexDirective,
-    NzButtonComponent,
     NzIconDirective,
     NzTypographyComponent,
     NzEmptyComponent,
@@ -36,10 +34,13 @@ import { NzImageService } from 'ng-zorro-antd/image';
   templateUrl: './image-carousel.html',
 })
 export class ImageCarouselComponent implements OnDestroy {
+  protected readonly control =
+    'absolute top-1/2 z-1 flex size-11 -translate-y-1/2 cursor-pointer items-center ' +
+    'justify-center rounded-full border-0 bg-[rgb(210_210_215/0.64)] text-base text-(--text) ' +
+    'active:scale-95';
+
   fileList = input<NzUploadFile[]>([]);
   coverUid = input<string | null>(null);
-  zoomable = input<boolean>(true);
-  height = input<number>(400);
 
   @Output() removeFile = new EventEmitter<string>();
   @Output() setCover = new EventEmitter<string>();

@@ -40,7 +40,6 @@ export class AddCarComponent {
   protected fileList: NzUploadFile[] = [];
   protected coverUid: string | null = null;
 
-  protected readonly manageUrl: string = '/manage-cars';
   private router = inject(Router);
   protected msg = inject(MessageService);
   protected createCarMutation = injectCreateCarMutation();
@@ -69,7 +68,7 @@ export class AddCarComponent {
       {
         onSuccess: () => {
           this.msg.success('car_saved_success', this.msgTpl);
-          this.router.navigate([this.manageUrl]);
+          this.router.navigate(['/manage-cars']);
         },
         onError: () => {
           this.msg.error('car_saved_error', this.msgTpl);

@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Loads 15 sample cars (13 published, 2 drafts) with generated photos into the local database.
+# Loads 28 sample cars (26 published, 2 drafts) with generated photos into the local database.
 #
 # Usage:
 #   ./seed.sh          (re)load the sample cars – sample cars loaded earlier are replaced

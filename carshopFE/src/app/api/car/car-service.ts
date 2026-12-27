@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
+  injectInfiniteQuery,
   injectMutation,
   injectQuery,
   keepPreviousData,
@@ -14,19 +15,20 @@ import { CarRangeFilter } from '@/app/domain/dto/CarRanges';
 
 export const CAR_QUERY_KEY = 'cars';
 
-// The pages of a list keep showing the previous page while the next one loads. Without it the
-// total drops to 0 meanwhile, and nz-pagination "corrects" page 2 back to page 1.
-
-export const injectCarsPageQuery = (
-  page: () => number,
-  size: number = 12,
-  search: () => string = () => '',
-  ranges: () => CarRangeFilter = () => ({}),
+/** The published cars, page after page (fetchNextPage) for a list that grows while scrolled. */
+export const injectCarsInfiniteQuery = (
+  size: number,
+  search: () => string,
+  ranges: () => CarRangeFilter,
 ) => {
   const api = inject(CarHttpClient);
-  return injectQuery(() => ({
-    queryKey: [CAR_QUERY_KEY, 'page', page(), size, search(), ranges()],
-    queryFn: () => api.getCarsPage(page(), size, search(), ranges()),
+  return injectInfiniteQuery(() => ({
+    queryKey: [CAR_QUERY_KEY, 'list', size, search(), ranges()],
+    queryFn: ({ pageParam }) => api.getCarsPage(pageParam, size, search(), ranges()),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) =>
+      pages.length * size < last.totalRecordCount ? pages.length : undefined,
+    // the cars found before stay until the new ones are there
     placeholderData: keepPreviousData,
   }));
 };
@@ -49,6 +51,8 @@ export const injectCarsPageForManageQuery = (
   return injectQuery(() => ({
     queryKey: [CAR_QUERY_KEY, 'manage', page(), size, search()],
     queryFn: () => api.getCarsPageForManage(page(), size, search()),
+    // the previous page stays while the next one loads; without it the total drops to 0 meanwhile,
+    // and nz-pagination "corrects" page 2 back to page 1
     placeholderData: keepPreviousData,
   }));
 };

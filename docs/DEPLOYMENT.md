@@ -180,7 +180,7 @@ always shows only the tag. The run:
   the backend's logs in the run;
 - removes the replaced images and the oldest build cache (3 GB stay, so the next build is fast), and
   prints the free disk space;
-- opens the site and `/api/cars/latest` from the internet;
+- opens the site and `/api/cars/recommended` from the internet;
 - only then (not for `silent` or another branch) creates the tag and a GitHub release with the changes since the
   previous one. A failed
   deploy creates no tag, so starting it again gets the same number. On the server,

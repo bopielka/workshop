@@ -5,24 +5,20 @@
 // Brand palette – single source of truth. Exposed as CSS variables (--primary-1, ...) for
 // Tailwind arbitrary values and used below to theme ng-zorro through its Less variables.
 @palette: {
-  @primary-1: #fafaf8;
-  @primary-2: #f4f4f0;
-  @primary-3: #ebebdf;
-  @primary-4: #e3e3d7;
-  @primary-5: #cecec0;
-  @primary-6: #b5b5a6;
-  @primary-7: #94948a;
-  @primary-8: #707068;
-  @primary-9: #4c4c44;
-  @secondary-1: #eef0f2;
-  @secondary-2: #d4d9de;
-  @secondary-3: #aebac4;
-  @secondary-4: #8698a6;
-  @secondary-5: #5e7588;
-  @secondary-6: #3d5769;
-  @secondary-7: #26404f;
-  @secondary-8: #1a2b36;
-  @secondary-9: #121b22;
+  @primary-1: #ffffff;
+  @primary-2: #f5f5f7;
+  @primary-3: #ebebed;
+  @primary-4: #e0e0e0;
+  @primary-5: #d2d2d7;
+  @primary-6: #aeaeb2;
+  @primary-7: #86868b;
+  @primary-8: #6e6e73;
+  @primary-9: #333333;
+  // the bars at the top and the bottom
+  @secondary-9: #000000;
+  // what can be clicked
+  @accent: #0066cc;
+  @text: #1d1d1f;
   @success-1: #f0fbf0;
   @success-2: #d4f0d5;
   @success-3: #a8dda9;
@@ -66,13 +62,16 @@
 
   @root-entry-name: default;
   @font-family: 'Noto Sans', sans-serif;
-  @primary-color: #1e4969;
+  @primary-color: @palette[@accent];
+  @text-color: @palette[@text];
+  @heading-color: @palette[@text];
+  @text-color-secondary: @palette[@primary-8];
   @component-background: @palette[@primary-1];
   @border-radius-base: 16px;
   @border-color-base: @palette[@primary-5];
   @border-color-split: @palette[@primary-4];
 
-  @layout-body-background: @palette[@primary-4];
+  @layout-body-background: @palette[@primary-2];
   @layout-header-background: @palette[@secondary-9];
   @layout-header-padding: 0 16px 0 24px;
   @layout-footer-background: @palette[@secondary-9];
@@ -83,16 +82,15 @@
   @drawer-bg: @layout-header-background;
   @drawer-body-padding: 0;
 
-  // the range sliders in the text color, like the values written next to them
+  // the range sliders: a white handle on a line in the accent color
   @slider-rail-background-color: @palette[@primary-4];
-  @slider-rail-background-color-hover: @palette[@primary-5];
-  @slider-track-background-color: @text-color;
-  @slider-track-background-color-hover: @text-color;
-  @slider-handle-color: @text-color;
-  @slider-handle-color-hover: @text-color;
-  @slider-handle-color-focus: @text-color;
-  @slider-handle-color-focus-shadow: fade(@black, 12%);
-  @slider-handle-color-tooltip-open: @text-color;
+  @slider-rail-background-color-hover: @palette[@primary-4];
+  @slider-track-background-color: @primary-color;
+  @slider-track-background-color-hover: @primary-color;
+  @slider-handle-color: @primary-color;
+  @slider-handle-color-hover: @primary-color;
+  @slider-handle-size: 20px;
+  @slider-handle-margin-top: -8px;
 
   @typography-title-margin-bottom: 0;
 

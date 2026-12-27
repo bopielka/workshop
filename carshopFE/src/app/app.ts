@@ -1,10 +1,12 @@
-import { Location } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   DOCUMENT,
-  effect,
+  ElementRef,
   inject,
+  Injector,
   signal,
+  viewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
@@ -20,7 +22,6 @@ import {
   Router,
   RouterOutlet,
 } from '@angular/router';
-import { isUiNew } from '@/app/ui-new/ui-new';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
 import { NzContentComponent, NzLayoutComponent } from 'ng-zorro-antd/layout';
 import { en_US, NzI18nService, pl_PL } from 'ng-zorro-antd/i18n';
@@ -40,9 +41,13 @@ import { en_US, NzI18nService, pl_PL } from 'ng-zorro-antd/i18n';
 })
 export class App {
   protected loading = signal(false);
-  /** From the address, so that the usual navbar does not flash before the first navigation ends. */
-  protected uiNew = signal(isUiNew(inject(Location).path()));
   private nzI18n = inject(NzI18nService);
+  private injector = inject(Injector);
+  private content = viewChild.required<unknown, ElementRef<HTMLElement>>('content', {
+    read: ElementRef,
+  });
+  /** How far each visited page was scrolled, by the id of the navigation that opened it. */
+  private scrolled = new Map<number, number>();
 
   constructor(
     private translate: TranslateService,
@@ -55,17 +60,31 @@ export class App {
     // keep ng-zorro's built-in texts (pagination, empty states, confirm buttons) and the page's
     // language, as screen readers and translators see it, in the UI language
     const document = inject(DOCUMENT);
-    // on the body, so that dialogs, dropdowns and messages get the look too
-    effect(() => document.body.classList.toggle('apple', this.uiNew()));
     this.translate.onLangChange.subscribe(({ lang }) => {
       this.nzI18n.setLocale(lang === 'en' ? en_US : pl_PL);
       document.documentElement.lang = lang;
     });
     this.translate.use('pl');
 
+    let restored: number | undefined;
     router.events.subscribe((event) => {
-      if (event instanceof NavigationStart) this.loading.set(true);
-      if (event instanceof NavigationEnd) this.uiNew.set(isUiNew(event.urlAfterRedirects));
+      if (event instanceof NavigationStart) {
+        this.loading.set(true);
+        const left = router.lastSuccessfulNavigation();
+        if (left)
+          this.scrolled.set(
+            left.id,
+            this.scrollers().reduce((sum, e) => sum + e.scrollTop, 0),
+          );
+        restored = event.restoredState?.navigationId;
+      }
+      if (event instanceof NavigationEnd) {
+        // a page opened from the middle of a list starts at its top; going back returns to the place
+        const top = this.scrolled.get(restored ?? -1) ?? 0;
+        afterNextRender(() => this.scrollers().forEach((e) => (e.scrollTop = top)), {
+          injector: this.injector,
+        });
+      }
       if (
         event instanceof NavigationEnd ||
         event instanceof NavigationCancel ||
@@ -74,5 +93,10 @@ export class App {
         this.loading.set(false);
       }
     });
+  }
+
+  /** What scrolls: the content on wide screens, the whole page on phones (the other one stays 0). */
+  private scrollers(): Element[] {
+    return [this.content().nativeElement, document.documentElement];
   }
 }

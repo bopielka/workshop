@@ -22,5 +22,7 @@ export interface CarDto {
   highlights: string[];
   price: number | null;
   isDraft: boolean;
+  /** shown among the recommended cars on the homepage */
+  isPromoted: boolean;
   images: CarImageDto[];
 }

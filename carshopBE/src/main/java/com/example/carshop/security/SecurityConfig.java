@@ -42,7 +42,7 @@ import org.springframework.security.web.csrf.CsrfFilter;
 public class SecurityConfig {
 
   /** What visitors read; every other address needs a login. */
-  private static final String[] PUBLIC_READS = { "/cars", "/cars/ranges", "/cars/latest",
+  private static final String[] PUBLIC_READS = { "/cars", "/cars/ranges", "/cars/recommended",
       "/cars/{id:[0-9]+}", "/cars/images/*" };
 
   @Bean

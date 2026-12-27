@@ -5,9 +5,10 @@ logging in. In Polish and English.
 
 ## What it does
 
-- **For visitors:** the newest cars on the home page, the full list with search and pagination, and
-  a page for every car with its details and a photo gallery. The seller's contact details are on
-  every page. No account is needed.
+- **For visitors:** the recommended cars on the home page (those marked as promoted, or the five
+  most expensive ones), under them the full list with search that loads more while scrolling, and a
+  page for every car with its details and a photo gallery. The seller's contact details are on every
+  page. No account is needed.
 - **For the administrator** (a single account, set in `.env`): adding cars with up to 8 photos,
   editing and deleting them. A listing can be saved as a draft, published and hidden again; drafts
   are visible only in the management panel.

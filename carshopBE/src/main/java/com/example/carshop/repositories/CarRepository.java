@@ -13,7 +13,9 @@ import com.example.carshop.domain.entity.CarEntity;
 @Repository
 public interface CarRepository
     extends JpaRepository<CarEntity, Long>, QuerydslPredicateExecutor<CarEntity> {
-  List<CarEntity> findTop12ByIsDraftFalseOrderByPriceDesc();
+  List<CarEntity> findByIsPromotedTrueAndIsDraftFalseOrderByIdDesc();
+
+  List<CarEntity> findTop5ByIsDraftFalseOrderByPriceDesc();
 
   @Query("SELECT new com.example.carshop.domain.dto.CarRangesDto(MIN(c.yearOfProduction), MAX(c.yearOfProduction), MIN(c.mileage), MAX(c.mileage)) FROM CarEntity c WHERE c.isDraft = false")
   CarRangesDto findPublishedRanges();

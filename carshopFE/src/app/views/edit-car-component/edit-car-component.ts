@@ -106,6 +106,7 @@ export class EditCarFormComponent {
       description: car.description,
       price: car.price,
       isDraft: car.isDraft,
+      isPromoted: car.isPromoted,
     });
     this.fileList = carPhotos(car);
     this.coverUid = mainPhotoUid(car);

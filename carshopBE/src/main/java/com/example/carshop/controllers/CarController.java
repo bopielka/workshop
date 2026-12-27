@@ -98,9 +98,9 @@ public class CarController {
     return carService.deleteCar(id);
   }
 
-  @GetMapping("/latest")
-  public ResponseEntity<List<CarDto>> getLatestCars() {
-    return carService.getLatestCars();
+  @GetMapping("/recommended")
+  public ResponseEntity<List<CarDto>> getRecommendedCars() {
+    return carService.getRecommendedCars();
   }
 
   @GetMapping("/images/{imageId}")

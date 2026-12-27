@@ -184,7 +184,7 @@ plain HTTP. Behind the reverse proxy it has it.
 
 ## Sample data
 
-`carshopSeed/` loads 15 sample cars (13 published, 2 drafts) with generated photos straight into the
+`carshopSeed/` loads 28 sample cars (26 published, 2 drafts) with generated photos straight into the
 database. `./start.sh --seed-cars` runs it as soon as the backend answers, the container or, with
 `--backend-dev`, the one you start (Flyway has created the tables by then). By hand:
 

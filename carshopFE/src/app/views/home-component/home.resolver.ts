@@ -6,6 +6,6 @@ import { CarCardDto } from '@/app/domain/dto/CarCardDto';
 /** null when they cannot be loaded: the page still opens, with the contact details. */
 export const homeResolver: ResolveFn<CarCardDto[] | null> = () => {
   return inject(CarHttpClient)
-    .getLatestCars()
+    .getRecommendedCars()
     .catch(() => null);
 };

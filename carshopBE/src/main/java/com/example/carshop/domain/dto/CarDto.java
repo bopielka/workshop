@@ -61,6 +61,8 @@ public class CarDto {
   @PositiveOrZero
   private BigDecimal price;
   private boolean isDraft;
+  /** Shown among the recommended cars on the homepage. */
+  private boolean isPromoted;
   private List<CarImageDto> images;
 
   public CarDto() {
@@ -187,6 +189,15 @@ public class CarDto {
 
   public void setDraft(boolean isDraft) {
     this.isDraft = isDraft;
+  }
+
+  @JsonProperty("isPromoted")
+  public boolean isPromoted() {
+    return isPromoted;
+  }
+
+  public void setPromoted(boolean isPromoted) {
+    this.isPromoted = isPromoted;
   }
 
   @JsonProperty("images")
