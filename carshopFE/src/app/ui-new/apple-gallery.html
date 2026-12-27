@@ -1,0 +1,43 @@
+@if (fileList().length > 0) {
+  <div class="relative bg-apple-parchment shadow-apple-product">
+    <nz-carousel nzEffect="fade" [nzDots]="false" (nzAfterChange)="activeIndex.set($event)">
+      @for (file of fileList(); track file.uid; let i = $index) {
+        <div nz-carousel-content>
+          <img
+            class="block aspect-[16/10] w-full cursor-zoom-in object-contain"
+            [src]="previewUrls.get(file.uid)"
+            [alt]="file.name"
+            (click)="preview(i)"
+          />
+        </div>
+      }
+    </nz-carousel>
+    @if (fileList().length > 1) {
+      <button
+        type="button"
+        class="left-3"
+        [class]="control"
+        [attr.aria-label]="'previous_photo' | translate"
+        (click)="prev()"
+      >
+        <nz-icon nzType="left" />
+      </button>
+      <button
+        type="button"
+        class="right-3"
+        [class]="control"
+        [attr.aria-label]="'next_photo' | translate"
+        (click)="next()"
+      >
+        <nz-icon nzType="right" />
+      </button>
+    }
+  </div>
+  @if (fileList().length > 1) {
+    <div class="mt-5 text-center text-apple-caption text-apple-ink-soft">
+      {{ activeIndex() + 1 }} / {{ fileList().length }}
+    </div>
+  }
+} @else {
+  <nz-empty [nzNotFoundContent]="'no_photos' | translate" />
+}

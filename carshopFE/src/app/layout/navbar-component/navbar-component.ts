@@ -34,6 +34,7 @@ import { Role } from '@/app/domain/enums/Role';
   templateUrl: './navbar-component.html',
 })
 export class NavbarComponent {
+  protected readonly homeUrl: string = '/home';
   protected menuOpen = signal(false);
 
   protected authService = inject(AuthService);
@@ -68,6 +69,6 @@ export class NavbarComponent {
       this.message.error(this.translate.instant('logout_error'));
       return;
     }
-    await this.router.navigate(['/home']);
+    await this.router.navigate([this.homeUrl]);
   }
 }

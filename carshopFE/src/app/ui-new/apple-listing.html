@@ -1,0 +1,169 @@
+<app-apple-page [title]="title()">
+  @if (carQuery.isLoading()) {
+    <div class="flex justify-center py-20">
+      <nz-spin nzSimple nzSize="large" />
+    </div>
+  } @else if (carQuery.data(); as car) {
+    <section
+      class="flex flex-col items-center bg-apple-canvas px-6 py-20 text-center max-md:py-12 max-sm:px-4"
+    >
+      @if (car.isDraft && (car.make || car.model)) {
+        <span
+          class="mb-3 rounded-full border border-solid border-current px-3 py-1 text-apple-fine"
+        >
+          {{ 'draft' | translate }}
+        </span>
+      }
+      <!-- inline-block: a name such as C-Klasa does not break at its hyphen -->
+      <h2
+        class="m-0 max-w-full text-apple-hero font-semibold wrap-anywhere text-apple-ink max-lg:text-apple-display max-sm:text-apple-display-sm"
+      >
+        @if (car.make || car.model) {
+          <span class="inline-block">{{ car.make }}</span>&ngsp;<span class="inline-block">{{
+            car.model
+          }}</span>
+        } @else {
+          {{ title() }}
+        }
+      </h2>
+      @if (car.price !== null) {
+        <span class="mt-2 text-apple-lead max-sm:text-apple-tagline max-sm:font-normal">
+          {{ car.price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl' }}
+        </span>
+      }
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        @if (car.images.length > 0) {
+          <button nz-button nzType="primary" (click)="openGallery()">
+            {{ 'zoom_photos' | translate }}
+          </button>
+        }
+        @if (authService.hasRole(Role.MANAGE_CARS)) {
+          <button
+            nz-button
+            [nzDanger]="!car.isDraft"
+            [disabled]="toggleDraftMutation.isPending()"
+            (click)="toggleDraft()"
+          >
+            {{ (car.isDraft ? 'activate_listing' : 'deactivate_listing') | translate }}
+          </button>
+          <button nz-button (click)="openEditModal()">{{ 'edit' | translate }}</button>
+        }
+      </div>
+      <app-apple-gallery
+        class="mt-12 block w-full max-w-[980px] max-md:mt-10"
+        [fileList]="carouselFiles()"
+        [coverUid]="coverUid()"
+      />
+    </section>
+
+    <!-- a draft may miss any of them: only what is known is listed -->
+    <dl
+      class="mx-auto my-0 grid max-w-[1028px] grid-cols-4 gap-x-6 gap-y-10 px-6 py-20 empty:hidden max-md:grid-cols-2 max-md:py-12 max-sm:gap-y-8 max-sm:px-4"
+    >
+      @if (car.yearOfProduction) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{ label: 'year_of_production', value: car.yearOfProduction }"
+        />
+      }
+      @if (car.mileage !== null) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{
+            label: 'mileage',
+            value: (car.mileage | number: '1.0-0' : 'pl') + ' km',
+          }"
+        />
+      }
+      @if (car.fuelType) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{
+            label: 'fuel_type',
+            value: car.fuelType | lowercase | translate,
+          }"
+        />
+      }
+      @if (car.power) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{ label: 'power', value: car.power + ' KM' }"
+        />
+      }
+      @if (car.capacity) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{ label: 'capacity', value: car.capacity + ' cm³' }"
+        />
+      }
+      @if (car.gearboxType) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{
+            label: 'gearbox',
+            value: car.gearboxType | lowercase | translate,
+          }"
+        />
+      }
+      @if (car.bodyType) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{
+            label: 'body_type',
+            value: car.bodyType | lowercase | translate,
+          }"
+        />
+      }
+      @if (car.doorCount) {
+        <ng-container
+          [ngTemplateOutlet]="fact"
+          [ngTemplateOutletContext]="{ label: 'door_count', value: car.doorCount }"
+        />
+      }
+    </dl>
+
+    @if (car.highlights.length > 0 || car.description) {
+      <section class="bg-apple-canvas px-6 py-20 max-md:py-12 max-sm:px-4">
+        <div class="mx-auto flex max-w-[980px] flex-col gap-12">
+          @if (car.highlights.length > 0) {
+            <div>
+              <h2 class="mt-0 mb-5 text-apple-display-sm font-semibold text-apple-ink">
+                {{ 'highlights' | translate }}
+              </h2>
+              <ul class="m-0 flex list-none flex-wrap gap-3 p-0">
+                @for (highlight of car.highlights; track $index) {
+                  <li
+                    class="rounded-[22px] border border-solid border-apple-hairline px-4 py-2.5 text-apple-caption wrap-anywhere"
+                  >
+                    {{ highlight }}
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          @if (car.description) {
+            <div>
+              <h2 class="mt-0 mb-5 text-apple-display-sm font-semibold text-apple-ink">
+                {{ 'description' | translate }}
+              </h2>
+              <!-- HTML from the editor; Angular sanitizes it (no scripts, no event handlers) -->
+              <div
+                class="text-apple-body wrap-anywhere [&_a]:text-apple-blue [&>:last-child]:mb-0"
+                [innerHTML]="car.description"
+              ></div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+    <!-- room above the line that begins the footer -->
+    <div class="h-12"></div>
+  }
+</app-apple-page>
+
+<ng-template #fact let-label="label" let-value="value">
+  <div class="flex flex-col-reverse justify-end gap-1">
+    <dt class="text-apple-caption text-apple-ink-soft">{{ label | translate }}</dt>
+    <dd class="m-0 text-apple-tagline font-semibold">{{ value }}</dd>
+  </div>
+</ng-template>

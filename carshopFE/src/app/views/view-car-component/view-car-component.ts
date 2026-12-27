@@ -65,6 +65,7 @@ export class ViewCarComponent {
   private router = inject(Router);
   protected authService = inject(AuthService);
   protected readonly Role = Role;
+  protected readonly homeUrl: string = '/home';
 
   protected carQuery = injectCarQuery(() => this.idParam());
   protected toggleDraftMutation = injectSetDraftMutation();
@@ -77,7 +78,7 @@ export class ViewCarComponent {
     // without a number; not when only a refresh of the shown car failed
     effect(() => {
       if (!this.idParam() || this.carQuery.isLoadingError()) {
-        this.router.navigate(['/home']);
+        this.router.navigate([this.homeUrl]);
       }
     });
   }

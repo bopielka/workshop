@@ -23,8 +23,6 @@ import {
 } from 'ng-zorro-antd/input';
 import { AuthService } from '@/app/shared/services/auth.service';
 
-const DEFAULT_TARGET = '/manage-cars';
-
 /** The texts for a wrong username or password, and for too many of them. */
 const FAILED: Record<number, string> = { 401: 'login_failed', 429: 'login_blocked' };
 
@@ -85,9 +83,16 @@ export class LoginComponent {
     }
   }
 
+  // a getter: read already in the constructor, before a subclass sets its fields
+  protected get defaultTarget(): string {
+    return '/manage-cars';
+  }
+
   /** Where to go after the login: the page that asked for it, only paths inside the app. */
   private target(): string {
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-    return returnUrl?.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : DEFAULT_TARGET;
+    return returnUrl?.startsWith('/') && !returnUrl.startsWith('//')
+      ? returnUrl
+      : this.defaultTarget;
   }
 }

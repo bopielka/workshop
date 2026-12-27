@@ -1,0 +1,36 @@
+<app-apple-page [title]="'main_page' | translate">
+  <!-- the newest car large, the next two side by side, the others as cards -->
+  @if (cars?.[0]; as car) {
+    <app-apple-car look="hero" class="block bg-apple-canvas" [car]="car" />
+  }
+  <div class="flex max-md:flex-col">
+    @for (car of cars?.slice(1, 3); track car.id) {
+      <app-apple-car
+        look="tile"
+        class="flex-1 text-white"
+        [class]="$first ? 'bg-apple-tile-1' : 'bg-apple-tile-2'"
+        [car]="car"
+      />
+    }
+  </div>
+
+  <div class="bg-apple-parchment px-6 py-20 max-md:py-12 max-sm:px-4">
+    <div class="mx-auto max-w-[1200px]">
+      @if (!cars) {
+        <nz-alert nzType="error" nzShowIcon [nzMessage]="'cars_load_error' | translate" />
+      }
+      <div nz-row nzJustify="center" [nzGutter]="[20, 20]">
+        @for (car of cars?.slice(3); track car.id) {
+          <div nz-col nzXs="24" nzSm="12" nzLg="8">
+            <app-apple-car [car]="car" />
+          </div>
+        }
+      </div>
+      <div class="mt-12 flex justify-center">
+        <a nz-button nzType="primary" routerLink="/ui-new/cars">
+          {{ 'show_all' | translate }}
+        </a>
+      </div>
+    </div>
+  </div>
+</app-apple-page>

@@ -1,0 +1,44 @@
+<app-apple-page [title]="'login_page' | translate">
+  <div class="px-6 py-20 max-md:py-12 max-sm:px-4">
+    <form
+      nz-form
+      nzLayout="vertical"
+      class="mx-auto max-w-[440px] rounded-apple-card border border-solid border-apple-hairline bg-apple-canvas p-8 max-sm:p-6"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+    >
+      @if (error(); as error) {
+        <nz-alert class="mb-6" nzType="error" nzShowIcon [nzMessage]="error | translate" />
+      }
+      <nz-form-item class="mb-5">
+        <nz-form-label nzFor="username">{{ 'username' | translate }}</nz-form-label>
+        <nz-form-control>
+          <input
+            nz-input
+            id="username"
+            formControlName="username"
+            autocomplete="username"
+            autocapitalize="none"
+          />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item class="mb-8">
+        <nz-form-label nzFor="password">{{ 'password' | translate }}</nz-form-label>
+        <nz-form-control>
+          <nz-input-password>
+            <input
+              nz-input
+              id="password"
+              type="password"
+              formControlName="password"
+              autocomplete="current-password"
+            />
+          </nz-input-password>
+        </nz-form-control>
+      </nz-form-item>
+      <button nz-button nzType="primary" nzBlock [nzLoading]="pending()" [disabled]="form.invalid">
+        {{ 'login' | translate }}
+      </button>
+    </form>
+  </div>
+</app-apple-page>

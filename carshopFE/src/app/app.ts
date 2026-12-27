@@ -1,4 +1,12 @@
-import { Component, DOCUMENT, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Location } from '@angular/common';
+import {
+  Component,
+  DOCUMENT,
+  effect,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import polishTranslation from '@/app/shared/i18n/pl.json';
 import englishTranslation from '@/app/shared/i18n/en.json';
@@ -12,6 +20,7 @@ import {
   Router,
   RouterOutlet,
 } from '@angular/router';
+import { isUiNew } from '@/app/ui-new/ui-new';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
 import { NzContentComponent, NzLayoutComponent } from 'ng-zorro-antd/layout';
 import { en_US, NzI18nService, pl_PL } from 'ng-zorro-antd/i18n';
@@ -31,6 +40,8 @@ import { en_US, NzI18nService, pl_PL } from 'ng-zorro-antd/i18n';
 })
 export class App {
   protected loading = signal(false);
+  /** From the address, so that the usual navbar does not flash before the first navigation ends. */
+  protected uiNew = signal(isUiNew(inject(Location).path()));
   private nzI18n = inject(NzI18nService);
 
   constructor(
@@ -44,6 +55,8 @@ export class App {
     // keep ng-zorro's built-in texts (pagination, empty states, confirm buttons) and the page's
     // language, as screen readers and translators see it, in the UI language
     const document = inject(DOCUMENT);
+    // on the body, so that dialogs, dropdowns and messages get the look too
+    effect(() => document.body.classList.toggle('apple', this.uiNew()));
     this.translate.onLangChange.subscribe(({ lang }) => {
       this.nzI18n.setLocale(lang === 'en' ? en_US : pl_PL);
       document.documentElement.lang = lang;
@@ -52,6 +65,7 @@ export class App {
 
     router.events.subscribe((event) => {
       if (event instanceof NavigationStart) this.loading.set(true);
+      if (event instanceof NavigationEnd) this.uiNew.set(isUiNew(event.urlAfterRedirects));
       if (
         event instanceof NavigationEnd ||
         event instanceof NavigationCancel ||

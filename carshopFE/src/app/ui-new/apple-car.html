@@ -1,0 +1,106 @@
+@if (look() === 'card') {
+  <a
+    [routerLink]="['/ui-new/cars', car().id]"
+    class="flex h-full flex-col gap-5 rounded-apple-card border border-solid border-apple-hairline bg-apple-canvas p-6 text-apple-ink max-sm:p-4"
+  >
+    <ng-container
+      [ngTemplateOutlet]="photo"
+      [ngTemplateOutletContext]="{ style: 'rounded-apple-photo' }"
+    />
+    <span class="flex flex-col text-apple-body">
+      <ng-container [ngTemplateOutlet]="draft" />
+      <strong class="font-semibold">{{ car().make }} {{ car().model }}</strong>
+      <span class="text-apple-caption text-apple-ink-soft">
+        <ng-container [ngTemplateOutlet]="facts" />
+      </span>
+      <span class="mt-2"><ng-container [ngTemplateOutlet]="price" /></span>
+    </span>
+  </a>
+} @else {
+  <!-- the colors come from the section around the tile -->
+  <a
+    [routerLink]="['/ui-new/cars', car().id]"
+    class="flex h-full flex-col items-center px-6 py-20 text-center text-inherit max-md:py-12"
+  >
+    <ng-container [ngTemplateOutlet]="draft" />
+    <h2
+      class="m-0 font-semibold text-inherit"
+      [class]="
+        look() === 'hero'
+          ? 'text-apple-hero max-lg:text-apple-display max-sm:text-apple-display-sm'
+          : 'text-apple-display max-sm:text-apple-display-sm'
+      "
+    >
+      <!-- inline-block: a name such as C-Klasa does not break at its hyphen -->
+      <span class="inline-block">{{ car().make }}</span>&ngsp;<span class="inline-block">{{
+        car().model
+      }}</span>
+    </h2>
+    <span class="mt-2 text-apple-lead max-sm:text-apple-tagline max-sm:font-normal">
+      <ng-container [ngTemplateOutlet]="facts" />
+    </span>
+    <span class="mt-2 text-apple-body"><ng-container [ngTemplateOutlet]="price" /></span>
+    <span
+      class="mt-5 mb-12 rounded-full bg-apple-blue px-[22px] py-[9.5px] text-apple-body text-white active:scale-95 max-md:mb-10"
+    >
+      {{ 'view_listing' | translate }}
+    </span>
+    <span
+      class="mt-auto block w-full"
+      [class]="look() === 'hero' ? 'max-w-[980px]' : 'max-w-[560px]'"
+    >
+      <ng-container
+        [ngTemplateOutlet]="photo"
+        [ngTemplateOutletContext]="{ style: 'shadow-apple-product' }"
+      />
+    </span>
+  </a>
+}
+
+<ng-template #draft>
+  @if (car().isDraft) {
+    <span
+      class="mb-2 rounded-full border border-solid border-current px-3 py-1 text-apple-fine"
+      [class]="look() === 'card' ? 'self-start' : 'self-center'"
+    >
+      {{ 'draft' | translate }}
+    </span>
+  }
+</ng-template>
+
+<ng-template #facts>
+  {{ car().yearOfProduction }}
+  @if (car().mileage !== null) {
+    <span class="whitespace-nowrap">
+      @if (car().yearOfProduction !== null) {
+        ·
+      }
+      {{ car().mileage | number: '1.0-0' : 'pl' }} km
+    </span>
+  }
+</ng-template>
+
+<ng-template #price>
+  {{ car().price | currency: 'PLN' : 'symbol' : '1.0-0' : 'pl' }}
+</ng-template>
+
+<ng-template #photo let-style="style">
+  @if (imageUrl; as src) {
+    <!-- loading before src: only the photos near the screen are downloaded -->
+    <img
+      [loading]="look() === 'hero' ? 'eager' : 'lazy'"
+      class="block aspect-[16/10] w-full object-cover"
+      [class]="style"
+      [src]="src"
+      alt="{{ car().make }} {{ car().model }}"
+    />
+  } @else {
+    <span class="flex aspect-[16/10] w-full items-center justify-center">
+      <nz-empty
+        class="text-inherit"
+        nzNotFoundImage="simple"
+        [nzNotFoundContent]="'no_photos' | translate"
+      />
+    </span>
+  }
+</ng-template>
