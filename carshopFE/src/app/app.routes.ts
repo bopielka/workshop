@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { HomeComponent } from '@/app/views/home-component/home-component';
-import { homeResolver } from '@/app/views/home-component/home.resolver';
+import { carResolver, homeResolver, manageCarsResolver } from '@/app/page-resolvers';
 import { ViewCarComponent } from '@/app/views/view-car-component/view-car-component';
 import { LoginComponent } from '@/app/views/login-component/login-component';
 import { ManageCarsComponent } from '@/app/views/manage-cars-component/manage-cars-component';
@@ -19,6 +19,7 @@ export const routes: Routes = [
   {
     path: 'cars/:id',
     component: ViewCarComponent,
+    resolve: { ready: carResolver },
   },
   {
     path: 'login',
@@ -29,6 +30,7 @@ export const routes: Routes = [
     path: 'manage-cars',
     title: 'manage_cars',
     component: ManageCarsComponent,
+    resolve: { ready: manageCarsResolver },
     canActivate: [authGuard],
     data: { role: Role.MANAGE_CARS },
   },

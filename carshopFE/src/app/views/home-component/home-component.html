@@ -1,6 +1,6 @@
 <nz-flex nzVertical nzGap="large">
+  <app-contact-pill />
   <app-page-wrapper [title]="'recommended' | translate">
-    <app-contact-pill actions />
     @if (!cars) {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="'cars_load_error' | translate" />
     } @else if (cars.length === 0) {

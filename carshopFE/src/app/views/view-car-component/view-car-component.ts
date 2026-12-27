@@ -1,17 +1,9 @@
-import {
-  Component,
-  computed,
-  effect,
-  inject,
-  viewChild,
-  ChangeDetectionStrategy,
-} from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Component, computed, inject, viewChild, ChangeDetectionStrategy } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { CurrencyPipe, DecimalPipe, LowerCasePipe, NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { NzSpinComponent } from 'ng-zorro-antd/spin';
 import { NzUploadFile } from 'ng-zorro-antd/upload';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
@@ -32,7 +24,6 @@ import { bindPageTitle } from '@/app/shared/services/page-title.strategy';
     DecimalPipe,
     LowerCasePipe,
     NgTemplateOutlet,
-    NzSpinComponent,
     NzModalModule,
     NzButtonComponent,
   ],
@@ -46,7 +37,6 @@ export class ViewCarComponent {
   );
   private modalService = inject(NzModalService);
   private translateService = inject(TranslateService);
-  private router = inject(Router);
   protected authService = inject(AuthService);
   protected readonly Role = Role;
 
@@ -56,14 +46,6 @@ export class ViewCarComponent {
 
   constructor() {
     bindPageTitle(() => this.title());
-
-    // e.g. 404 – a missing car, or a draft opened by someone who is not a manager; an address
-    // without a number; not when only a refresh of the shown car failed
-    effect(() => {
-      if (!this.idParam() || this.carQuery.isLoadingError()) {
-        this.router.navigate(['/']);
-      }
-    });
   }
 
   protected title = computed(() => {

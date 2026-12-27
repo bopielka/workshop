@@ -9,6 +9,7 @@ import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
 import { EditCarFormComponent } from '@/app/views/edit-car-component/edit-car-component';
 import { CarsGridComponent } from '@/app/shared/components/cars-grid/cars-grid';
 import {
+  CARS_PAGE_SIZE,
   injectCarsPageForManageQuery,
   injectDeleteCarMutation,
   injectSetDraftMutation,
@@ -30,13 +31,12 @@ import {
   templateUrl: './manage-cars-component.html',
 })
 export class ManageCarsComponent {
-  protected readonly pageSize = 12;
+  protected readonly pageSize = CARS_PAGE_SIZE;
   protected currentPage = signal(1);
   protected searchQuery = signal('');
 
   protected carsQuery = injectCarsPageForManageQuery(
     () => this.currentPage() - 1,
-    this.pageSize,
     () => this.searchQuery(),
   );
 

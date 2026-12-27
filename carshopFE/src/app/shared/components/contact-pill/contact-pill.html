@@ -1,7 +1,9 @@
-<nz-card nzSize="small">
-  <nz-flex nzVertical nzAlign="center">
-    <strong nz-typography><nz-icon nzType="phone" /> {{ 'contact' | translate }}</strong>
-    <span nz-typography>{{ 'owner_name' | translate }}</span>
-    <span nz-typography nzType="secondary">{{ 'phone' | translate }}</span>
+<!-- the same scale as the other cards of the page: title, then text as large as in the carousel -->
+<app-page-wrapper [title]="'contact' | translate">
+  <nz-flex actions nzVertical class="text-right max-md:text-center">
+    <strong class="text-2xl font-semibold">{{ 'owner_name' | translate }}</strong>
+    <span class="text-lg whitespace-nowrap text-(--primary-8)">
+      <nz-icon nzType="phone" /> {{ 'phone' | translate }}
+    </span>
   </nz-flex>
-</nz-card>
+</app-page-wrapper>

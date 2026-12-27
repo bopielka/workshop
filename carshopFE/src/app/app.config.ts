@@ -46,6 +46,9 @@ export const appConfig: ApplicationConfig = {
     provideNzI18n(pl_PL),
     provideAnimationsAsync(),
     provideTranslateService({ fallbackLang: 'pl', lang: 'pl' }),
-    provideTanStackQuery(new QueryClient({ defaultOptions: { queries: { retry } } })),
+    // staleTime: what a resolver has just loaded is not asked for again by the page it opens
+    provideTanStackQuery(
+      new QueryClient({ defaultOptions: { queries: { retry, staleTime: 5000 } } }),
+    ),
   ],
 };
