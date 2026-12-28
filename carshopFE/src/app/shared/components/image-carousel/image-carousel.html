@@ -5,7 +5,7 @@
         @for (file of fileList(); track file.uid; let i = $index) {
           <div nz-carousel-content>
             <img
-              class="block aspect-[16/10] w-full cursor-zoom-in object-contain"
+              class="photo block aspect-[16/10] w-full cursor-zoom-in object-contain"
               [src]="previewUrls.get(file.uid)"
               [alt]="file.name"
               (click)="preview(i)"

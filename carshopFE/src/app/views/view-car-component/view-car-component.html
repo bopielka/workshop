@@ -1,4 +1,8 @@
-@if (carQuery.data(); as car) {
+@if (carQuery.isLoading()) {
+  <div class="flex justify-center py-20">
+    <nz-spin nzSimple nzSize="large" />
+  </div>
+} @else if (carQuery.data(); as car) {
   <article
     class="overflow-hidden rounded-2xl bg-(--primary-1) max-sm:-mx-6 max-sm:-mt-6 max-sm:rounded-none"
   >

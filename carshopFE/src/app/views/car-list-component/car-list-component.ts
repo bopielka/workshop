@@ -26,6 +26,8 @@ import { CarRangeFilter } from '@/app/domain/dto/CarRanges';
 
 type Range = [number, number];
 
+/** How many cars are loaded at a time. */
+const PAGE_SIZE = 12;
 const MILEAGE_STEP = 1000;
 
 /** The bounds of a slider, or null when there is nothing to choose between. */
@@ -80,6 +82,7 @@ export class CarListComponent {
   private rangeFilter = signal<CarRangeFilter>({});
 
   protected carsQuery = injectCarsInfiniteQuery(
+    PAGE_SIZE,
     () => this.searchQuery(),
     () => this.rangeFilter(),
   );

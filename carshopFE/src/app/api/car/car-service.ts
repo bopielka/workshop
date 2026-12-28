@@ -1,13 +1,11 @@
 import { inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  infiniteQueryOptions,
   injectInfiniteQuery,
   injectMutation,
   injectQuery,
   keepPreviousData,
   QueryClient,
-  queryOptions,
 } from '@tanstack/angular-query-experimental';
 import { TranslateService } from '@ngx-translate/core';
 import { NzMessageService } from 'ng-zorro-antd/message';
@@ -17,59 +15,51 @@ import { CarRangeFilter } from '@/app/domain/dto/CarRanges';
 
 export const CAR_QUERY_KEY = 'cars';
 
-/** How many cars a list loads at a time. */
-export const CARS_PAGE_SIZE = 12;
-
-// The options of the queries that a page's resolver runs before the page opens (page-resolvers.ts):
-// the page itself then finds their results ready.
+/** The promoted cars; without any, the most expensive ones. */
+export const injectRecommendedCarsQuery = () => {
+  const api = inject(CarHttpClient);
+  return injectQuery(() => ({
+    queryKey: [CAR_QUERY_KEY, 'recommended'],
+    queryFn: () => api.getRecommendedCars(),
+  }));
+};
 
 /** The published cars, page after page (fetchNextPage) for a list that grows while scrolled. */
-export const carsOptions = (api: CarHttpClient, search = '', ranges: CarRangeFilter = {}) =>
-  infiniteQueryOptions({
-    queryKey: [CAR_QUERY_KEY, 'list', search, ranges],
-    queryFn: ({ pageParam }) => api.getCarsPage(pageParam, CARS_PAGE_SIZE, search, ranges),
-    initialPageParam: 0,
-    getNextPageParam: (last, pages) =>
-      pages.length * CARS_PAGE_SIZE < last.totalRecordCount ? pages.length : undefined,
-  });
-
-/** The bounds of the list's range filters (published cars only). */
-export const carRangesOptions = (api: CarHttpClient) =>
-  queryOptions({
-    queryKey: [CAR_QUERY_KEY, 'ranges'],
-    queryFn: () => api.getCarRanges(),
-  });
-
-export const carsForManageOptions = (api: CarHttpClient, page = 0, search = '') =>
-  queryOptions({
-    queryKey: [CAR_QUERY_KEY, 'manage', page, search],
-    queryFn: () => api.getCarsPageForManage(page, CARS_PAGE_SIZE, search),
-  });
-
-export const carOptions = (api: CarHttpClient, id: number) =>
-  queryOptions({
-    queryKey: [CAR_QUERY_KEY, id],
-    queryFn: () => api.getCarById(id),
-  });
-
-export const injectCarsInfiniteQuery = (search: () => string, ranges: () => CarRangeFilter) => {
+export const injectCarsInfiniteQuery = (
+  size: number,
+  search: () => string,
+  ranges: () => CarRangeFilter,
+) => {
   const api = inject(CarHttpClient);
   return injectInfiniteQuery(() => ({
-    ...carsOptions(api, search(), ranges()),
+    queryKey: [CAR_QUERY_KEY, 'list', size, search(), ranges()],
+    queryFn: ({ pageParam }) => api.getCarsPage(pageParam, size, search(), ranges()),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) =>
+      pages.length * size < last.totalRecordCount ? pages.length : undefined,
     // the cars found before stay until the new ones are there
     placeholderData: keepPreviousData,
   }));
 };
 
+/** The bounds of the list's range filters (published cars only). */
 export const injectCarRangesQuery = () => {
   const api = inject(CarHttpClient);
-  return injectQuery(() => carRangesOptions(api));
+  return injectQuery(() => ({
+    queryKey: [CAR_QUERY_KEY, 'ranges'],
+    queryFn: () => api.getCarRanges(),
+  }));
 };
 
-export const injectCarsPageForManageQuery = (page: () => number, search: () => string) => {
+export const injectCarsPageForManageQuery = (
+  page: () => number,
+  size: number = 12,
+  search: () => string = () => '',
+) => {
   const api = inject(CarHttpClient);
   return injectQuery(() => ({
-    ...carsForManageOptions(api, page(), search()),
+    queryKey: [CAR_QUERY_KEY, 'manage', page(), size, search()],
+    queryFn: () => api.getCarsPageForManage(page(), size, search()),
     // the previous page stays while the next one loads; without it the total drops to 0 meanwhile,
     // and nz-pagination "corrects" page 2 back to page 1
     placeholderData: keepPreviousData,
@@ -78,7 +68,11 @@ export const injectCarsPageForManageQuery = (page: () => number, search: () => s
 
 export const injectCarQuery = (id: () => number) => {
   const api = inject(CarHttpClient);
-  return injectQuery(() => ({ ...carOptions(api, id()), enabled: !!id() }));
+  return injectQuery(() => ({
+    queryKey: [CAR_QUERY_KEY, id()],
+    queryFn: () => api.getCarById(id()),
+    enabled: !!id(),
+  }));
 };
 
 /** After a change everything about cars is read again. */

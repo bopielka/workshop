@@ -3,14 +3,7 @@
 <nz-layout class="h-dvh max-sm:h-auto max-sm:min-h-dvh">
   <app-navbar-component class="max-sm:sticky max-sm:top-0 max-sm:z-10" />
   <nz-content #content class="overflow-auto p-6 max-sm:overflow-visible">
-    <!-- the spinner in the middle of the screen, however far the page is scrolled -->
-    <nz-spin
-      class="min-h-full [&>div>.ant-spin]:pointer-events-none [&>div>.ant-spin]:fixed! [&>div>.ant-spin]:max-h-none!"
-      nzSize="large"
-      [nzSpinning]="loading()"
-    >
-      <router-outlet />
-    </nz-spin>
+    <router-outlet />
   </nz-content>
   <app-footer-component />
 </nz-layout>

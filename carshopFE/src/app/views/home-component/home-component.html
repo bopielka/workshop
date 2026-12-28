@@ -1,12 +1,16 @@
 <nz-flex nzVertical nzGap="large">
   <app-contact-pill />
   <app-page-wrapper [title]="'recommended' | translate">
-    @if (!cars) {
+    @if (carsQuery.isLoading()) {
+      <nz-flex nzJustify="center">
+        <nz-spin nzSimple nzSize="large" />
+      </nz-flex>
+    } @else if (carsQuery.isLoadingError()) {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="'cars_load_error' | translate" />
-    } @else if (cars.length === 0) {
+    } @else if (!carsQuery.data()?.length) {
       <nz-empty [nzNotFoundContent]="'no_cars_found' | translate" />
     } @else {
-      <app-car-carousel [cars]="cars" />
+      <app-car-carousel [cars]="carsQuery.data()!" />
     }
   </app-page-wrapper>
   <app-car-list-component />

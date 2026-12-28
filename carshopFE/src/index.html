@@ -16,6 +16,18 @@
     />
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <!-- until the app starts and replaces it: the same spinner that it shows while data loads -->
+      <div class="fixed inset-0 flex items-center justify-center">
+        <div class="ant-spin ant-spin-lg ant-spin-spinning">
+          <span class="ant-spin-dot ant-spin-dot-spin">
+            <i class="ant-spin-dot-item"></i>
+            <i class="ant-spin-dot-item"></i>
+            <i class="ant-spin-dot-item"></i>
+            <i class="ant-spin-dot-item"></i>
+          </span>
+        </div>
+      </div>
+    </app-root>
   </body>
 </html>
